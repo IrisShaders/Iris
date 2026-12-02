@@ -17,6 +17,10 @@ public interface TextureAccess {
 		return new SamplerHolder.TextureBinding(this, this::getTextureView, this::getSampling);
 	}
 
+	default boolean ensureUploaded() {
+		return true;
+	}
+
 	IntSupplier getTextureId();
 
 	GlSampler getSampling();
