@@ -52,7 +52,7 @@ public class VulkanShaderBindings {
 		var entries = this.pack.resolve(this.resources);
 		this.pack.update(entries);
 		var heap = this.pack.getSamplerHeap();
-		heap.bind(command);
+		heap.bind(command, bindPoint);
 		int count = this.drawSlots.size() + this.drawResources.size();
 		if (count == 0) return;
 		try (var stack = MemoryStack.stackPush()) {
@@ -66,9 +66,9 @@ public class VulkanShaderBindings {
 					element = 0;
 				}
 				var write = writes.get(i).sType$Default().dstBinding(slot.type().binding()).dstArrayElement(element++).descriptorCount(1);
-				if (entries.get(slot) instanceof VulkanSamplerHeap.ImageSampler sampled) {
+				if (entries.get(slot) instanceof VulkanSamplerHeap.ImageSampler(long imageView, long sampler, int imageLayout)) {
 					var info = VkDescriptorImageInfo.calloc(1, stack);
-					info.get(0).imageView(sampled.imageView()).sampler(sampled.sampler()).imageLayout(sampled.imageLayout());
+					info.get(0).imageView(imageView).sampler(sampler).imageLayout(imageLayout);
 					write.descriptorType(VK10.VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER).pImageInfo(info);
 				} else {
 					write.descriptorType(VK10.VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER)

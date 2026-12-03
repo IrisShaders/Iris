@@ -248,7 +248,7 @@ public class VulkanColorMipmaps implements AutoCloseable {
 				Iris.getRenderBackend().sync(VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT_KHR, VK_ACCESS_2_SHADER_READ_BIT_KHR,
 					VK_ACCESS_2_SHADER_WRITE_BIT_KHR);
 				VK10.vkCmdBindPipeline(command, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, area ? programs.area : programs.spd);
-				heap.bind(command);
+				heap.bind(command, VK10.VK_PIPELINE_BIND_POINT_COMPUTE);
 				this.bindDescriptors(command, mipResources, base, count, sampler, stack);
 				constants.put(0, width).put(1, height).put(2, count).put(3, groups).put(4, initialMips);
 				VK10.vkCmdPushConstants(command, this.layout, VK10.VK_SHADER_STAGE_COMPUTE_BIT, VulkanPushConstants.NATIVE_OFFSET, constants);

@@ -36,6 +36,7 @@ public class VulkanSamplerHeap implements AutoCloseable {
 	private int imageCount;
 	private final Long2IntMap samplerIndices = new Long2IntOpenHashMap();
 	private final List<Supplier<GpuBufferSlice>> buffers = new ArrayList<>();
+	private GpuBufferSlice frameUniforms;
 	private VulkanStorageBuffer mipmapCounter;
 	private int mipmapCounterIndex;
 	private final Frame[] frames = new Frame[VulkanHeapLayout.FRAMES_IN_FLIGHT];
@@ -177,6 +178,7 @@ public class VulkanSamplerHeap implements AutoCloseable {
 	}
 
 	public void beginFrame(GpuBufferSlice uniforms) {
+		if (uniforms != null) this.frameUniforms = uniforms;
 		var frame = this.frame();
 		if (uniforms != null) {
 			frame.write(new DescriptorWrite(0, VulkanHeapLayout.FRAME_UNIFORMS_BINDING, VK10.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
@@ -185,14 +187,13 @@ public class VulkanSamplerHeap implements AutoCloseable {
 		frame.flushDescriptors();
 	}
 
-	public void bind(VkCommandBuffer command) {
+	public void bind(VkCommandBuffer command, int bindPoint) {
 		var frame = this.frame();
 		frame.flushDescriptors();
 		try (var stack = MemoryStack.stackPush()) {
 			var sets = stack.longs(frame.set);
-			VK10.vkCmdBindDescriptorSets(command, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS, this.graphicsLayout,
-				VulkanHeapLayout.DESCRIPTOR_SET, sets, null);
-			VK10.vkCmdBindDescriptorSets(command, VK10.VK_PIPELINE_BIND_POINT_COMPUTE, this.computeLayout,
+			VK10.vkCmdBindDescriptorSets(command, bindPoint,
+				bindPoint == VK10.VK_PIPELINE_BIND_POINT_GRAPHICS ? this.graphicsLayout : this.computeLayout,
 				VulkanHeapLayout.DESCRIPTOR_SET, sets, null);
 		}
 	}
@@ -348,6 +349,10 @@ public class VulkanSamplerHeap implements AutoCloseable {
 			this.pending.clear();
 			for (int i = 0; i < buffers.size(); i++) {
 				this.writeBuffer(i, buffers.get(i).get());
+			}
+			if (frameUniforms != null) {
+				this.write(new DescriptorWrite(0, VulkanHeapLayout.FRAME_UNIFORMS_BINDING, VK10.VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+					0, 0, 0, frameUniforms));
 			}
 		}
 
