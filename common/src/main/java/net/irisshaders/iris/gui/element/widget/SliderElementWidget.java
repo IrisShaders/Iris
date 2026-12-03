@@ -1,5 +1,6 @@
 package net.irisshaders.iris.gui.element.widget;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.irisshaders.iris.gui.GuiUtil;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuStringOptionElement;
 import net.minecraft.client.Minecraft;
@@ -114,7 +115,7 @@ public class SliderElementWidget extends StringElementWidget {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean bl2) {
-		if (event.button() == 1) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (Minecraft.getInstance().hasShiftDown()) {
 				if (this.applyOriginalValue()) {
 					this.navigation.refresh();
@@ -180,7 +181,7 @@ public class SliderElementWidget extends StringElementWidget {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		if (event.button() == 1 && isDragging()) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && isDragging()) {
 			this.onReleased();
 
 			return true;
