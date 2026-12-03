@@ -5,9 +5,13 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
+import it.unimi.dsi.fastutil.objects.Object2IntFunction;
 import net.irisshaders.iris.layer.BlockEntityRenderStateShard;
 import net.irisshaders.iris.layer.OuterWrappedRenderType;
 import net.irisshaders.iris.mixinterface.ModelStorage;
+import net.irisshaders.iris.shaderpack.materialmap.NamespacedId;
+import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
+import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.vertices.ImmediateState;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.renderer.SubmitNodeCollection;
@@ -15,17 +19,23 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.feature.BlockModelFeatureRenderer;
 import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.feature.TextFeatureRenderer;
 import net.minecraft.client.renderer.feature.phase.SimpleFeatureRenderPhase;
 import net.minecraft.client.renderer.feature.submit.SubmitNode;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.UvMapping;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SubmitNodeCollection.class)
 public class MixinModelStorageTrigger {
+	@Unique
+	private static final NamespacedId NAME_TAG_ID = new NamespacedId("minecraft", "name_tag");
+
 	@Inject(method = "submitModel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/rendertype/RenderTypes;waterMask()Lnet/minecraft/client/renderer/rendertype/RenderType;"))
 	private <S> void iris$capture(Model<? super S> model, Object state, PoseStack poseStack, RenderType renderType, int lightCoords,
 		int overlayCoords, int tintedColor, UvMapping uvMapping, int outlineColor, CallbackInfo ci,
@@ -77,5 +87,17 @@ public class MixinModelStorageTrigger {
 		((ModelStorage) submit).iris$capture();
 
 		original.call(instance, submit);
+	}
+
+	@Inject(method = "nameTag", at = @At("RETURN"))
+	private static void iris$captureNameTag(CallbackInfoReturnable<TextFeatureRenderer.Submit> cir) {
+		Object2IntFunction<NamespacedId> entityIds = WorldRenderingSettings.INSTANCE.getEntityIds();
+
+		if (entityIds == null) return;
+
+		int previousId = CapturedRenderingState.INSTANCE.getCurrentRenderedEntity();
+		CapturedRenderingState.INSTANCE.setCurrentEntity(entityIds.applyAsInt(NAME_TAG_ID));
+		((ModelStorage) (Object) cir.getReturnValue()).iris$capture();
+		CapturedRenderingState.INSTANCE.setCurrentEntity(previousId);
 	}
 }
