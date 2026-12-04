@@ -205,8 +205,8 @@ public class RealtimeSettings {
 
 	// Voxy declares the uniforms in the list of voxy.json itself
 	public String forVoxy(String file, String source) {
-		if (source == null) {
-			return null;
+		if (source == null || types.isEmpty()) {
+			return source;
 		}
 
 		if (file.equals("voxy.json")) {
