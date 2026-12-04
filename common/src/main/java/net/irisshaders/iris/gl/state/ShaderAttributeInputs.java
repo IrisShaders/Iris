@@ -1,8 +1,8 @@
 package net.irisshaders.iris.gl.state;
 
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 
 import java.util.List;

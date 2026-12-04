@@ -6,33 +6,21 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(value = GlStateManager.class, remap = false)
 public interface GlStateManagerAccessor {
-	@Accessor("BLEND")
-	static GlStateManager.BlendState getBLEND() {
-		throw new UnsupportedOperationException("Not accessed");
-	}
+	@Accessor("blend")
+	GlStateManager.BlendState getBLEND();
 
-	@Accessor("BLEND_ENABLE")
-	static boolean[] getBLEND_ENABLE() {
-		throw new UnsupportedOperationException("Not accessed");
-	}
+	@Accessor("blendEnable")
+	boolean[] getBLEND_ENABLE();
 
 	@Accessor("COLOR_MASK")
-	static int[] getCOLOR_MASK() {
-		throw new UnsupportedOperationException("Not accessed");
-	}
+	int[] getCOLOR_MASK();
 
-	@Accessor("DEPTH")
-	static GlStateManager.DepthState getDEPTH() {
-		throw new UnsupportedOperationException("Not accessed");
-	}
+	@Accessor("depth")
+	GlStateManager.DepthState getDEPTH();
 
 	@Accessor("activeTexture")
-	static int getActiveTexture() {
-		throw new UnsupportedOperationException("Not accessed");
-	}
+	int getActiveTexture();
 
 	@Accessor("TEXTURES")
-	static GlStateManager.TextureState[] getTEXTURES() {
-		throw new UnsupportedOperationException("Not accessed");
-	}
+	GlStateManager.TextureState[] getTEXTURES();
 }

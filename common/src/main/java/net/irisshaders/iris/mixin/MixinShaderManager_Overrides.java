@@ -2,7 +2,7 @@ package net.irisshaders.iris.mixin;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pipeline.IrisPipelines;

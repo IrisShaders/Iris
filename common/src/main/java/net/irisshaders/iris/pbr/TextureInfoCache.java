@@ -3,6 +3,7 @@ package net.irisshaders.iris.pbr;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.mixin.GlStateManagerAccessor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL20C;
@@ -26,12 +27,17 @@ public class TextureInfoCache {
 	public void onTexImage2D(int target, int level, int internalformat, int width, int height, int border, int format, int type,
 		@Nullable ByteBuffer pixels) {
 		if (level == 0) {
-			int id = GlStateManagerAccessor.getTEXTURES()[GlStateManagerAccessor.getActiveTexture()].binding;
-			TextureInfo info = getInfo(id);
-			info.internalFormat = internalformat;
-			info.width = width;
-			info.height = height;
+			onTextureAllocated(IrisRenderSystem.getGlStateManager(), internalformat, width, height);
 		}
+	}
+
+	public void onTextureAllocated(GlStateManager stateManager, int internalFormat, int width, int height) {
+		var state = (GlStateManagerAccessor) stateManager;
+		int id = state.getTEXTURES()[state.getActiveTexture()].binding;
+		TextureInfo info = getInfo(id);
+		info.internalFormat = internalFormat;
+		info.width = width;
+		info.height = height;
 	}
 
 	public void onDeleteTexture(int id) {
@@ -74,15 +80,16 @@ public class TextureInfoCache {
 		}
 
 		private int fetchLevelParameter(int pname) {
+			var stateManager = IrisRenderSystem.getGlStateManager();
 			// Keep track of what texture was bound before
-			int previousTextureBinding = GlStateManager._getInteger(GL20C.GL_TEXTURE_BINDING_2D);
+			int previousTextureBinding = GL20C.glGetInteger(GL20C.GL_TEXTURE_BINDING_2D);
 
 			// Bind this texture and grab the parameter from it.
-			GlStateManager._bindTexture(id);
-			int parameter = GlStateManager._getTexLevelParameter(GL20C.GL_TEXTURE_2D, 0, pname);
+			stateManager._bindTexture(id);
+			int parameter = GL20C.glGetTexLevelParameteri(GL20C.GL_TEXTURE_2D, 0, pname);
 
 			// Make sure to re-bind the previous texture to avoid issues.
-			GlStateManager._bindTexture(previousTextureBinding);
+			stateManager._bindTexture(previousTextureBinding);
 
 			return parameter;
 		}

@@ -2,10 +2,9 @@ package net.irisshaders.iris.opengl;
 
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlBuffer;
 import com.mojang.renderpearl.backend.opengl.GlConst;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import net.irisshaders.iris.backend.FramebufferDescription;
 import net.irisshaders.iris.backend.GraphicsPipeline;
 import net.irisshaders.iris.backend.GraphicsShader;
@@ -120,7 +119,7 @@ public class GlGraphicsShader implements GraphicsShader {
 				}
 			}
 
-			this.vao = GlStateManager._glGenVertexArrays();
+			this.vao = GL30C.glGenVertexArrays();
 		}
 
 		public int getTopology() {
@@ -140,7 +139,7 @@ public class GlGraphicsShader implements GraphicsShader {
 		}
 
 		public void bindVertices(GpuBufferSlice[] vertices) {
-			GlStateManager._glBindVertexArray(this.vao);
+			GL30C.glBindVertexArray(this.vao);
 
 			for (var attribute : this.state.vertexAttributes()) {
 				int slot = attribute.binding();
@@ -181,7 +180,7 @@ public class GlGraphicsShader implements GraphicsShader {
 				}
 
 				if (!this.vertexStateInitialized) {
-					GlStateManager._enableVertexAttribArray(location);
+					GL20C.glEnableVertexAttribArray(location);
 					GL33C.glVertexAttribDivisor(location,
 						this.state.vanillaPipeline() == null ? 0 : this.vertexFormats.get(slot).getStepRate());
 				}
@@ -192,16 +191,16 @@ public class GlGraphicsShader implements GraphicsShader {
 					continue;
 				}
 
-				GlStateManager._glBindBuffer(GL15C.GL_ARRAY_BUFFER, ((GlBuffer) vertex.buffer()).handle());
+				GL15C.glBindBuffer(GL15C.GL_ARRAY_BUFFER, ((GlBuffer) vertex.buffer()).handle());
 				int stride = this.state.vanillaPipeline() == null ? this.state.vertexStride() : this.vertexFormats.get(slot)
 					.getVertexSize();
 				int type = GlConst.toGlType(format);
 				long offset = vertex.offset() + attribute.offset();
 
 				if (GlConst.isGlFormatInteger(GlConst.toGlExternalId(format))) {
-					GlStateManager._vertexAttribIPointer(location, format.componentCount(), type, stride, offset);
+					GL30C.glVertexAttribIPointer(location, format.componentCount(), type, stride, offset);
 				} else {
-					GlStateManager._vertexAttribPointer(location, format.componentCount(), type, GlConst.isFormatNormalized(format), stride,
+					GL20C.glVertexAttribPointer(location, format.componentCount(), type, GlConst.isFormatNormalized(format), stride,
 						offset);
 				}
 			}
@@ -211,52 +210,54 @@ public class GlGraphicsShader implements GraphicsShader {
 		}
 
 		public void restoreDrawBuffers(int framebuffer) {
-			int previous = GlStateManager.getFrameBuffer(GL30C.GL_DRAW_FRAMEBUFFER);
-			GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, framebuffer);
+			var stateManager = IrisRenderSystem.getGlStateManager();
+			int previous = stateManager.getFrameBuffer(GL30C.GL_DRAW_FRAMEBUFFER);
+			stateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, framebuffer);
 			GL20C.glDrawBuffers(this.defaultDrawBuffers);
-			GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, previous);
+			stateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, previous);
 		}
 
 		private void applyState() {
-			IrisRenderSystem.drawBuffers(GlStateManager.getFrameBuffer(GL30C.GL_DRAW_FRAMEBUFFER), this.drawBuffers);
+			var stateManager = IrisRenderSystem.getGlStateManager();
+			IrisRenderSystem.drawBuffers(stateManager.getFrameBuffer(GL30C.GL_DRAW_FRAMEBUFFER), this.drawBuffers);
 			if (this.depth == null) {
-				GlStateManager._disableDepthTest();
-				GlStateManager._depthMask(false);
-				GlStateManager._disablePolygonOffset();
+				stateManager._disableDepthTest();
+				stateManager._depthMask(false);
+				stateManager._disablePolygonOffset();
 			} else {
-				GlStateManager._enableDepthTest();
-				GlStateManager._depthFunc(GlConst.toGl(this.depth.depthTest()));
-				GlStateManager._depthMask(this.depth.writeDepth());
+				stateManager._enableDepthTest();
+				stateManager._depthFunc(GlConst.toGl(this.depth.depthTest()));
+				stateManager._depthMask(this.depth.writeDepth());
 
 				if (this.depth.depthBiasConstant() != 0 || this.depth.depthBiasScaleFactor() != 0) {
-					GlStateManager._polygonOffset(this.depth.depthBiasScaleFactor(), this.depth.depthBiasConstant());
-					GlStateManager._enablePolygonOffset();
+					stateManager._polygonOffset(this.depth.depthBiasScaleFactor(), this.depth.depthBiasConstant());
+					stateManager._enablePolygonOffset();
 				} else {
-					GlStateManager._disablePolygonOffset();
+					stateManager._disablePolygonOffset();
 				}
 			}
 
 			if (this.cull) {
-				GlStateManager._enableCull();
+				stateManager._enableCull();
 			} else {
-				GlStateManager._disableCull();
+				stateManager._disableCull();
 			}
 
-			GlStateManager._polygonMode(GL11C.GL_FRONT_AND_BACK, this.polygonMode);
+			GL11C.glPolygonMode(GL11C.GL_FRONT_AND_BACK, this.polygonMode);
 
 			if (this.getTopology() == GL40C.GL_PATCHES) {
 				GL40C.glPatchParameteri(GL40C.GL_PATCH_VERTICES, 3);
 			}
 
-			GlStateManager._blendEquationSeparate(GL14C.GL_FUNC_ADD, GL14C.GL_FUNC_ADD);
+			stateManager._blendEquationSeparate(GL14C.GL_FUNC_ADD, GL14C.GL_FUNC_ADD);
 			for (int i = 0; i < this.colorMasks.length; i++) {
-				GlStateManager._colorMask(i, this.colorMasks[i]);
+				stateManager._colorMask(i, this.colorMasks[i]);
 				var blend = this.blends[i];
 
 				if (blend == null) {
-					GlStateManager._disableBlend(i);
+					stateManager._disableBlend(i);
 				} else {
-					GlStateManager._enableBlend(i);
+					stateManager._enableBlend(i);
 					GlPipelineState.blendFunction(i, blend);
 				}
 			}

@@ -2,7 +2,6 @@ package net.irisshaders.iris.opengl;
 
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.backend.opengl.GlConst;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import net.irisshaders.iris.backend.IrisImage;
 import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.gl.texture.TextureType;
@@ -36,7 +35,7 @@ public class GlImage implements IrisImage {
 		this.depth = Math.max(1, depth);
 		this.format = format;
 		this.target = type.getGlType();
-		this.id = GlStateManager._genTexture();
+		this.id = IrisRenderSystem.getGlStateManager()._genTexture();
 		GlShaderBindings.bindTexture(this.target, this.id);
 		int internal = GlConst.toGlInternalId(format);
 		int external = GlConst.toGlExternalId(format);
@@ -51,9 +50,9 @@ public class GlImage implements IrisImage {
 					null);
 		}
 
-		GlStateManager._texParameter(this.target, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST);
-		GlStateManager._texParameter(this.target, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST);
-		GlStateManager._texParameter(this.target, GL12C.GL_TEXTURE_MAX_LEVEL, 0);
+		GL11C.glTexParameteri(this.target, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST);
+		GL11C.glTexParameteri(this.target, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST);
+		GL11C.glTexParameteri(this.target, GL12C.GL_TEXTURE_MAX_LEVEL, 0);
 		this.clear();
 	}
 
@@ -89,9 +88,9 @@ public class GlImage implements IrisImage {
 	@Override
 	public void upload(ByteBuffer data) {
 		GlShaderBindings.bindTexture(this.target, this.id);
-		int alignment = GlStateManager._getInteger(GL11C.GL_UNPACK_ALIGNMENT);
+		int alignment = GL11C.glGetInteger(GL11C.GL_UNPACK_ALIGNMENT);
 		TextureUploadHelper.resetTextureUploadState();
-		GlStateManager._pixelStore(GL11C.GL_UNPACK_ALIGNMENT, 1);
+		GL11C.glPixelStorei(GL11C.GL_UNPACK_ALIGNMENT, 1);
 
 		try {
 			int external = GlConst.toGlExternalId(this.format);
@@ -101,10 +100,10 @@ public class GlImage implements IrisImage {
 				case GL11C.GL_TEXTURE_1D -> GL11C.glTexSubImage1D(this.target, 0, 0, this.width, external, type, data);
 				case GL12C.GL_TEXTURE_3D ->
 					GL12C.glTexSubImage3D(this.target, 0, 0, 0, 0, this.width, this.height, this.depth, external, type, data);
-				default -> GlStateManager._texSubImage2D(this.target, 0, 0, 0, this.width, this.height, external, type, data);
+				default -> GL11C.glTexSubImage2D(this.target, 0, 0, 0, this.width, this.height, external, type, data);
 			}
 		} finally {
-			GlStateManager._pixelStore(GL11C.GL_UNPACK_ALIGNMENT, alignment);
+			GL11C.glPixelStorei(GL11C.GL_UNPACK_ALIGNMENT, alignment);
 		}
 	}
 
@@ -123,15 +122,15 @@ public class GlImage implements IrisImage {
 
 		var zeros = MemoryUtil.memCalloc(Math.multiplyExact(Math.multiplyExact(this.width, this.height), this.format.blockSize()));
 		GlShaderBindings.bindTexture(this.target, this.id);
-		int alignment = GlStateManager._getInteger(GL11C.GL_UNPACK_ALIGNMENT);
+		int alignment = GL11C.glGetInteger(GL11C.GL_UNPACK_ALIGNMENT);
 		TextureUploadHelper.resetTextureUploadState();
-		GlStateManager._pixelStore(GL11C.GL_UNPACK_ALIGNMENT, 1);
+		GL11C.glPixelStorei(GL11C.GL_UNPACK_ALIGNMENT, 1);
 
 		try {
 			switch (this.type) {
 				case TEXTURE_1D -> GL11C.glTexSubImage1D(this.target, 0, 0, this.width, external, pixelType, zeros);
 				case TEXTURE_2D, TEXTURE_RECTANGLE ->
-					GlStateManager._texSubImage2D(this.target, 0, 0, 0, this.width, this.height, external, pixelType, zeros);
+					GL11C.glTexSubImage2D(this.target, 0, 0, 0, this.width, this.height, external, pixelType, zeros);
 				case TEXTURE_3D -> {
 					for (int z = 0; z < this.depth; z++) {
 						GL12C.glTexSubImage3D(this.target, 0, 0, 0, z, this.width, this.height, 1, external, pixelType, zeros);
@@ -139,7 +138,7 @@ public class GlImage implements IrisImage {
 				}
 			}
 		} finally {
-			GlStateManager._pixelStore(GL11C.GL_UNPACK_ALIGNMENT, alignment);
+			GL11C.glPixelStorei(GL11C.GL_UNPACK_ALIGNMENT, alignment);
 			MemoryUtil.memFree(zeros);
 		}
 	}
@@ -147,7 +146,7 @@ public class GlImage implements IrisImage {
 	@Override
 	public void close() {
 		if (this.id != 0) {
-			GlStateManager._deleteTexture(this.id);
+			IrisRenderSystem.getGlStateManager()._deleteTexture(this.id);
 			this.id = 0;
 		}
 	}

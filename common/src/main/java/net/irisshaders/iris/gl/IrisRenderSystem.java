@@ -313,9 +313,9 @@ public class IrisRenderSystem {
 
 	public static int getMaxImageUnits() {
 		if (GL.getCapabilities().OpenGL42 || GL.getCapabilities().GL_ARB_shader_image_load_store) {
-			return GlStateManager._getInteger(GL42C.GL_MAX_IMAGE_UNITS);
+			return GL32C.glGetInteger(GL42C.GL_MAX_IMAGE_UNITS);
 		} else if (GL.getCapabilities().GL_EXT_shader_image_load_store) {
-			return GlStateManager._getInteger(EXTShaderImageLoadStore.GL_MAX_IMAGE_UNITS_EXT);
+			return GL32C.glGetInteger(EXTShaderImageLoadStore.GL_MAX_IMAGE_UNITS_EXT);
 		} else {
 			return 0;
 		}
@@ -362,21 +362,25 @@ public class IrisRenderSystem {
 	}
 
 	public static void disableBlend() {
-		for (int i = 0; i < GlStateManagerAccessor.getBLEND_ENABLE().length; i++) {
-			GlStateManager._disableBlend(i);
+		var stateManager = getGlStateManager();
+		int buffers = ((GlStateManagerAccessor) stateManager).getBLEND_ENABLE().length;
+		for (int i = 0; i < buffers; i++) {
+			stateManager._disableBlend(i);
 		}
 	}
 
 	public static void enableBlend() {
-		for (int i = 0; i < GlStateManagerAccessor.getBLEND_ENABLE().length; i++) {
-			GlStateManager._enableBlend(i);
+		var stateManager = getGlStateManager();
+		int buffers = ((GlStateManagerAccessor) stateManager).getBLEND_ENABLE().length;
+		for (int i = 0; i < buffers; i++) {
+			stateManager._enableBlend(i);
 		}
 	}
 
 	public static void disableBufferBlend(int buffer) {
 		RenderSystem.assertOnRenderThread();
 		GL32C.glDisablei(GL32C.GL_BLEND, buffer);
-		GlStateManagerAccessor.getBLEND_ENABLE()[buffer] = false;
+		((GlStateManagerAccessor) getGlStateManager()).getBLEND_ENABLE()[buffer] = false;
 	}
 
 	// These functions are deprecated and unavailable in the core profile.
@@ -384,7 +388,7 @@ public class IrisRenderSystem {
 	public static void enableBufferBlend(int buffer) {
 		RenderSystem.assertOnRenderThread();
 		GL32C.glEnablei(GL32C.GL_BLEND, buffer);
-		GlStateManagerAccessor.getBLEND_ENABLE()[buffer] = true;
+		((GlStateManagerAccessor) getGlStateManager()).getBLEND_ENABLE()[buffer] = true;
 	}
 
 	public static void blendFuncSeparatei(int buffer, int srcRGB, int dstRGB, int srcAlpha, int dstAlpha) {
@@ -433,7 +437,8 @@ public class IrisRenderSystem {
 
 	public static void bindTextureForSetup(int glType, int glId) {
 		if (glType == GL46C.GL_TEXTURE_2D) {
-			lastTex = GlStateManagerAccessor.getTEXTURES()[GlStateManagerAccessor.getActiveTexture()].binding;
+			var state = (GlStateManagerAccessor) getGlStateManager();
+			lastTex = state.getTEXTURES()[state.getActiveTexture()].binding;
 		}
 		GL30C.glBindTexture(glType, glId);
 	}
@@ -562,6 +567,11 @@ public class IrisRenderSystem {
 		cullingState = true;
 	}
 
+	public static void useProgram(int program) {
+		onProgramUse();
+		GL32C.glUseProgram(program);
+	}
+
 	public static void onProgramUse() {
 		for (int i = 0; i < textureToUnswizzle.size(); i++) {
 			texParameteriv(textureToUnswizzle.getInt(i), TextureType.TEXTURE_2D.getGlType(), ARBTextureSwizzle.GL_TEXTURE_SWIZZLE_RGBA,
@@ -599,6 +609,10 @@ public class IrisRenderSystem {
 
 	public static GlDevice getGlDevice() {
 		return (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).getBackend();
+	}
+
+	public static GlStateManager getGlStateManager() {
+		return getGlDevice().stateManager();
 	}
 
 	public interface DSAAccess {
@@ -705,14 +719,15 @@ public class IrisRenderSystem {
 		@Override
 		public void bindTextureToUnit(int target, int unit, int texture) {
 			if (target == GL46C.GL_TEXTURE_2D) {
-				if (GlStateManagerAccessor.getTEXTURES()[unit].binding == texture) {
+				var textures = ((GlStateManagerAccessor) getGlStateManager()).getTEXTURES();
+				if (textures[unit].binding == texture) {
 					return;
 				}
 
 				ARBDirectStateAccess.glBindTextureUnit(unit, texture);
 
 				// Manually fix GLStateManager bindings...
-				GlStateManagerAccessor.getTEXTURES()[unit].binding = texture;
+				textures[unit].binding = texture;
 			} else {
 				ARBDirectStateAccess.glBindTextureUnit(unit, texture);
 			}
@@ -756,10 +771,12 @@ public class IrisRenderSystem {
 	public static class DSAUnsupported implements DSAAccess {
 		@Override
 		public void generateMipmaps(int texture, int target) {
-			int previous = GlStateManagerAccessor.getTEXTURES()[GlStateManagerAccessor.getActiveTexture()].binding;
-			GlStateManager._bindTexture(texture);
+			var stateManager = getGlStateManager();
+			var state = (GlStateManagerAccessor) stateManager;
+			int previous = state.getTEXTURES()[state.getActiveTexture()].binding;
+			stateManager._bindTexture(texture);
 			GL32C.glGenerateMipmap(target);
-			GlStateManager._bindTexture(previous);
+			stateManager._bindTexture(previous);
 		}
 
 		@Override
@@ -785,31 +802,31 @@ public class IrisRenderSystem {
 
 		@Override
 		public void readBuffer(int framebuffer, int buffer) {
-			GlStateManager._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
+			getGlStateManager()._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
 			GL32C.glReadBuffer(buffer);
 		}
 
 		@Override
 		public void drawBuffers(int framebuffer, int[] buffers) {
-			GlStateManager._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
+			getGlStateManager()._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
 			GL32C.glDrawBuffers(buffers);
 		}
 
 		@Override
 		public void clearBufferfv(int framebuffer, int buffer, int drawbuffer, float[] values) {
-			GlStateManager._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
+			getGlStateManager()._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
 			GL32C.glClearBufferfv(buffer, drawbuffer, values);
 		}
 
 		@Override
 		public void clearBufferiv(int framebuffer, int buffer, int drawbuffer, int[] values) {
-			GlStateManager._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
+			getGlStateManager()._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
 			GL32C.glClearBufferiv(buffer, drawbuffer, values);
 		}
 
 		@Override
 		public void clearBufferuiv(int framebuffer, int buffer, int drawbuffer, int[] values) {
-			GlStateManager._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
+			getGlStateManager()._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
 			GL32C.glClearBufferuiv(buffer, drawbuffer, values);
 		}
 
@@ -821,29 +838,33 @@ public class IrisRenderSystem {
 
 		@Override
 		public void copyTexSubImage2D(int destTexture, int target, int i, int i1, int i2, int i3, int i4, int width, int height) {
-			int previous = GlStateManagerAccessor.getTEXTURES()[GlStateManagerAccessor.getActiveTexture()].binding;
-			GlStateManager._bindTexture(destTexture);
+			var stateManager = getGlStateManager();
+			var state = (GlStateManagerAccessor) stateManager;
+			int previous = state.getTEXTURES()[state.getActiveTexture()].binding;
+			stateManager._bindTexture(destTexture);
 			GL32C.glCopyTexSubImage2D(target, i, i1, i2, i3, i4, width, height);
-			GlStateManager._bindTexture(previous);
+			stateManager._bindTexture(previous);
 		}
 
 		@Override
 		public void bindTextureToUnit(int target, int unit, int texture) {
-			int activeTexture = GlStateManagerAccessor.getActiveTexture();
-			GlStateManager._activeTexture(GL30C.GL_TEXTURE0 + unit);
+			var stateManager = getGlStateManager();
+			var state = (GlStateManagerAccessor) stateManager;
+			int activeTexture = state.getActiveTexture();
+			stateManager._activeTexture(GL30C.GL_TEXTURE0 + unit);
 			GL46C.glBindTexture(target, texture);
 			if (target == GL46C.GL_TEXTURE_2D) {
-				GlStateManagerAccessor.getTEXTURES()[unit].binding = texture;
+				state.getTEXTURES()[unit].binding = texture;
 			}
-			GlStateManager._activeTexture(GL30C.GL_TEXTURE0 + activeTexture);
+			stateManager._activeTexture(GL30C.GL_TEXTURE0 + activeTexture);
 		}
 
 		@Override
 		public int bufferStorage(int target, float[] data, int usage) {
 			int buffer = GlStateManager._glGenBuffers();
-			GlStateManager._glBindBuffer(target, buffer);
+			GL32C.glBindBuffer(target, buffer);
 			bufferData(target, data, usage);
-			GlStateManager._glBindBuffer(target, 0);
+			GL32C.glBindBuffer(target, 0);
 
 			return buffer;
 		}
@@ -851,27 +872,28 @@ public class IrisRenderSystem {
 		@Override
 		public void blitFramebuffer(int source, int dest, int offsetX, int offsetY, int width, int height, int offsetX2, int offsetY2,
 			int width2, int height2, int bufferChoice, int filter) {
-			GlStateManager._glBindFramebuffer(GL32C.GL_READ_FRAMEBUFFER, source);
-			GlStateManager._glBindFramebuffer(GL32C.GL_DRAW_FRAMEBUFFER, dest);
+			var stateManager = getGlStateManager();
+			stateManager._glBindFramebuffer(GL32C.GL_READ_FRAMEBUFFER, source);
+			stateManager._glBindFramebuffer(GL32C.GL_DRAW_FRAMEBUFFER, dest);
 			GL32C.glBlitFramebuffer(offsetX, offsetY, width, height, offsetX2, offsetY2, width2, height2, bufferChoice, filter);
 		}
 
 		@Override
 		public void framebufferTexture2D(int fb, int fbtarget, int attachment, int target, int texture, int levels) {
-			GlStateManager._glBindFramebuffer(fbtarget, fb);
+			getGlStateManager()._glBindFramebuffer(fbtarget, fb);
 			GL32C.glFramebufferTexture2D(fbtarget, attachment, target, texture, levels);
 		}
 
 		@Override
 		public int createFramebuffer() {
-			int framebuffer = GlStateManager.glGenFramebuffers();
-			GlStateManager._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
+			int framebuffer = GL32C.glGenFramebuffers();
+			getGlStateManager()._glBindFramebuffer(GL32C.GL_FRAMEBUFFER, framebuffer);
 			return framebuffer;
 		}
 
 		@Override
 		public int createTexture(int target) {
-			int texture = GlStateManager._genTexture();
+			int texture = getGlStateManager()._genTexture();
 			bindTextureForSetup(target, texture);
 			restoreTexture();
 			return texture;

@@ -4,7 +4,7 @@ import org.gradle.kotlin.dsl.named
 plugins {
     id("java")
     id("idea")
-    id("net.fabricmc.fabric-loom") version ("1.19.4")
+    id("net.fabricmc.fabric-loom") version ("1.19.7")
 }
 
 evaluationDependsOn(":common")
@@ -73,8 +73,8 @@ dependencies {
     addRuntimeFabricModule("fabric-rendering-fluids-v1")
     addRuntimeFabricModule("fabric-resource-loader-v0")
     addRuntimeFabricModule("fabric-lifecycle-events-v1")
-    addRuntimeFabricModule("fabric-renderer-api-v1")
-    addCompileFabricModule("fabric-renderer-api-v1")
+   // addRuntimeFabricModule("fabric-renderer-api-v1")
+  //  addCompileFabricModule("fabric-renderer-api-v1")
 
     implementation(SODIUM_DEPENDENCY_FABRIC)
     implementAndInclude("org.antlr:antlr4-runtime:4.13.1")

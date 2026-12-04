@@ -1,7 +1,7 @@
 package net.irisshaders.iris.mixinterface;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 public interface RenderTypeInterface {
 	default RenderTarget iris$getRenderTarget() {

@@ -13,7 +13,6 @@ import com.mojang.renderpearl.backend.api.CommandEncoderBackend;
 import com.mojang.renderpearl.backend.api.RenderPassBackend;
 import com.mojang.renderpearl.backend.opengl.GlBuffer;
 import com.mojang.renderpearl.backend.opengl.GlConst;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.renderpearl.frontend.FrontendCommandEncoder;
 import net.irisshaders.iris.backend.ForwardingRenderPass;
 import net.irisshaders.iris.backend.GraphicsPipeline;
@@ -72,7 +71,7 @@ public class GlWorldCommands extends ForwardingRenderPass implements WorldPassCo
 
 	@Override
 	public void setViewport(int x, int y, int width, int height) {
-		GlStateManager._viewport(x, y, width, height);
+		GL11C.glViewport(x, y, width, height);
 	}
 
 	@Override
@@ -114,8 +113,8 @@ public class GlWorldCommands extends ForwardingRenderPass implements WorldPassCo
 
 	@Override
 	public void enableScissor(int x, int y, int w, int h) {
-		GlStateManager._enableScissorTest();
-		GlStateManager._scissorBox(x, y, w, h);
+		IrisRenderSystem.getGlStateManager()._enableScissorTest();
+		GL11C.glScissor(x, y, w, h);
 	}
 
 	@Override
@@ -130,7 +129,7 @@ public class GlWorldCommands extends ForwardingRenderPass implements WorldPassCo
 	@Override
 	public void bindPipeline(GraphicsPipeline pipeline) {
 		this.pipeline = (GlGraphicsShader.Pipeline) pipeline;
-		this.framebuffer = GlStateManager.getFrameBuffer(GL30C.GL_DRAW_FRAMEBUFFER);
+		this.framebuffer = IrisRenderSystem.getGlStateManager().getFrameBuffer(GL30C.GL_DRAW_FRAMEBUFFER);
 		this.storageWrites |= this.pipeline.needsDrawBarrier();
 		this.pipeline.bind();
 	}
@@ -145,7 +144,7 @@ public class GlWorldCommands extends ForwardingRenderPass implements WorldPassCo
 		}
 		this.descriptor = builder.build();
 		int framebuffer = GlRenderBackend.getFramebuffer(colors, depth);
-		GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
+		IrisRenderSystem.getGlStateManager()._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
 		int[] buffers = new int[colors.size()];
 
 		for (int i = 0; i < buffers.length; i++) {
@@ -160,7 +159,7 @@ public class GlWorldCommands extends ForwardingRenderPass implements WorldPassCo
 		TexelBufferKey key = new TexelBufferKey(((GlBuffer) slice.buffer()).handle(), slice.offset(), slice.length(), format);
 
 		return this.texels.computeIfAbsent(key, ignored -> {
-			int texture = GlStateManager._genTexture();
+			int texture = IrisRenderSystem.getGlStateManager()._genTexture();
 			GL11C.glBindTexture(GL31C.GL_TEXTURE_BUFFER, texture);
 			GpuBuffer copy = null;
 			int internalFormat = GlConst.toGlInternalId(format);
@@ -191,7 +190,7 @@ public class GlWorldCommands extends ForwardingRenderPass implements WorldPassCo
 		if (!this.texels.isEmpty()) {
 			var textures = List.copyOf(this.texels.values());
 			RenderSystem.queueFencedTask(() -> textures.forEach(view -> {
-				GlStateManager._deleteTexture(view.texture());
+				IrisRenderSystem.getGlStateManager()._deleteTexture(view.texture());
 
 				if (view.buffer() != null) {
 					view.buffer().close();
@@ -211,7 +210,7 @@ public class GlWorldCommands extends ForwardingRenderPass implements WorldPassCo
 		this.pipeline.bindVertices(this.vertices);
 
 		if (this.indices != null) {
-			GlStateManager._glBindBuffer(GL15C.GL_ELEMENT_ARRAY_BUFFER, ((GlBuffer) this.indices).handle());
+			GL15C.glBindBuffer(GL15C.GL_ELEMENT_ARRAY_BUFFER, ((GlBuffer) this.indices).handle());
 		}
 	}
 
@@ -264,7 +263,7 @@ public class GlWorldCommands extends ForwardingRenderPass implements WorldPassCo
 	public void drawIndirect(GpuBufferSlice commands, int count) {
 		this.prepareDraw();
 
-		GlStateManager._glBindBuffer(GL40C.GL_DRAW_INDIRECT_BUFFER, ((GlBuffer) commands.buffer()).handle());
+		GL15C.glBindBuffer(GL40C.GL_DRAW_INDIRECT_BUFFER, ((GlBuffer) commands.buffer()).handle());
 		GL43C.glMultiDrawArraysIndirect(this.pipeline.getTopology(), commands.offset(), count, 16);
 	}
 
@@ -272,7 +271,7 @@ public class GlWorldCommands extends ForwardingRenderPass implements WorldPassCo
 	public void drawIndexedIndirect(GpuBufferSlice commands, int count) {
 		this.prepareDraw();
 
-		GlStateManager._glBindBuffer(GL40C.GL_DRAW_INDIRECT_BUFFER, ((GlBuffer) commands.buffer()).handle());
+		GL15C.glBindBuffer(GL40C.GL_DRAW_INDIRECT_BUFFER, ((GlBuffer) commands.buffer()).handle());
 		GL43C.glMultiDrawElementsIndirect(this.pipeline.getTopology(), this.getGlIndexType(), commands.offset(), count, 20);
 	}
 

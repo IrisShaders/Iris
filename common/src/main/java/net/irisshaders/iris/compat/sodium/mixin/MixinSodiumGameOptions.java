@@ -2,7 +2,7 @@ package net.irisshaders.iris.compat.sodium.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.compat.sodium.config.IrisConfig;

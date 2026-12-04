@@ -55,7 +55,7 @@ public class GlRenderBackend implements RenderBackend {
 	}
 
 	private static void clearAttachment(GpuFormat format, Vector4f color) {
-		int framebuffer = GlStateManager.getFrameBuffer(GL30C.GL_DRAW_FRAMEBUFFER);
+		int framebuffer = IrisRenderSystem.getGlStateManager().getFrameBuffer(GL30C.GL_DRAW_FRAMEBUFFER);
 
 		switch (format == GpuFormat.RGB10A2_UINT ? GpuFormat.R32_UINT.componentType() : format.componentType()) {
 			case UINT_8, UINT_16, UINT_32 -> {
@@ -175,7 +175,7 @@ public class GlRenderBackend implements RenderBackend {
 		var buffer = RenderSystem.getDevice().createBuffer(() -> name,
 			ShaderStorageBuffer.USAGE_STORAGE | GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_COPY_SRC | GpuBuffer.USAGE_INDIRECT_PARAMETERS,
 			size);
-		GlStateManager._glBindBuffer(GL43C.GL_SHADER_STORAGE_BUFFER, ((GlBuffer) buffer).handle());
+		GL43C.glBindBuffer(GL43C.GL_SHADER_STORAGE_BUFFER, ((GlBuffer) buffer).handle());
 		IrisRenderSystem.clearBufferSubData(GL43C.GL_SHADER_STORAGE_BUFFER, GL30C.GL_R32UI, 0, size, GL30C.GL_RED_INTEGER,
 			GL11C.GL_UNSIGNED_INT, new int[]{0});
 
@@ -200,12 +200,13 @@ public class GlRenderBackend implements RenderBackend {
 
 	@Override
 	public void resetBindings() {
+		var stateManager = IrisRenderSystem.getGlStateManager();
 		for (int unit = 0; unit < 16; unit++) {
-			GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + unit);
-			GlStateManager._bindTexture(0);
+			stateManager._activeTexture(GL13C.GL_TEXTURE0 + unit);
+			stateManager._bindTexture(0);
 		}
 
-		GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
+		stateManager._activeTexture(GL13C.GL_TEXTURE0);
 	}
 
 	@Override
@@ -236,7 +237,7 @@ public class GlRenderBackend implements RenderBackend {
 		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
 			RenderPassDescriptor.builder(() -> "Iris color clear").withColorAttachment(view, Optional.empty())
 				.withRenderArea(new RenderArea(0, 0, view.getWidth(0), view.getHeight(0))).build())) {
-			GlStateManager._colorMask(0, 15);
+			IrisRenderSystem.getGlStateManager()._colorMask(0, 15);
 			clearAttachment(view.texture().getFormat(), color);
 		}
 	}

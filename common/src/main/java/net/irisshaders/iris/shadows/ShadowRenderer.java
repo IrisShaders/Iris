@@ -685,7 +685,7 @@ public class ShadowRenderer {
 		double e = vec3.y();
 		double f = vec3.z();
 		TickRateManager tickRateManager = Minecraft.getInstance().level.tickRateManager();
-		Entity.setViewScale(Mth.clamp((double) Minecraft.getInstance().options.getEffectiveRenderDistance() / (double) 8.0F, 1.0F,
+		Entity.setViewScale(Math.clamp((double) Minecraft.getInstance().options.getEffectiveRenderDistance() / (double) 8.0F, 1.0F,
 			2.5F) * Minecraft.getInstance().options.entityDistanceScaling().get());
 
 		for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {

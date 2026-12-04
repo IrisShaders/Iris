@@ -1,6 +1,6 @@
 package net.irisshaders.iris.pipeline.programs;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import net.irisshaders.iris.gl.IrisRenderSystem;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL31C;
 
@@ -36,14 +36,14 @@ public final class IrisBindings {
 		bindUniformBlocks(program, SODIUM_GLOBALS, "u_Globals");
 
 		int previousProgram = GL20C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
-		GlStateManager._glUseProgram(program);
+		IrisRenderSystem.useProgram(program);
 		try {
 			bindSamplers(program, ALBEDO_TEXTURE, "tex", "texture", "gtexture", "u_MainSampler", "Sampler0", "u_BlockTex");
 			bindSamplers(program, OVERLAY_TEXTURE, "iris_overlay", "Sampler1");
 			bindSamplers(program, LIGHTMAP_TEXTURE, "lightmap", "Sampler2", "u_LightTex");
 			bindSamplers(program, AUX_TEXTURE, "CloudFaces", "u_SectionTimeInfo");
 		} finally {
-			GlStateManager._glUseProgram(previousProgram);
+			IrisRenderSystem.useProgram(previousProgram);
 		}
 	}
 
@@ -58,9 +58,9 @@ public final class IrisBindings {
 
 	private static void bindSamplers(int program, int binding, String... names) {
 		for (String name : names) {
-			int location = GlStateManager._glGetUniformLocation(program, name);
+			int location = GL20C.glGetUniformLocation(program, name);
 			if (location >= 0) {
-				GlStateManager._glUniform1i(location, binding);
+				GL20C.glUniform1i(location, binding);
 			}
 		}
 	}
