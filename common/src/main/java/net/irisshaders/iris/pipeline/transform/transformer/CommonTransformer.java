@@ -328,6 +328,15 @@ public class CommonTransformer {
 				} else if (qualifier.getParts().stream().noneMatch(InvariantQualifier.class::isInstance)) {
 					qualifier.getParts().add(0, new InvariantQualifier());
 				}
+			} else if (parameters.type == PatchShaderType.TESS_CONTROL) {
+				// invariant gl_Position; is apparantly not valid in TCS
+				tree.parseAndInjectNode(t, ASTInjectionPoint.BEFORE_ALL, """
+					out gl_PerVertex {
+						invariant vec4 gl_Position;
+						float gl_PointSize;
+					 	float gl_ClipDistance[];
+					 	float gl_CullDistance[];
+					} gl_out[];""");
 			} else {
 				tree.parseAndInjectNode(t, ASTInjectionPoint.BEFORE_ALL, "invariant gl_Position;");
 			}
