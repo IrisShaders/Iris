@@ -125,7 +125,7 @@ public class SliderElementWidget extends StringElementWidget {
 			}
 
 			mouseDown = true;
-			if (isRealtime()) {
+			if (isRealtime() && Minecraft.getInstance().level != null) {
 				this.screen.setdraggedButton(this);
 			}
 			this.screen.runOnNextMouseRelease(() -> {

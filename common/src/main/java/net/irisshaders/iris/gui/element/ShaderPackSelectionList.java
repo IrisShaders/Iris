@@ -120,16 +120,9 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		float transition = screen.listTransition.getAsFloat();
 		if (transition < 0.02f)
 			return;
-		//if (transition < 0.99f) pAbstractSelectionList0.flush();
-		//RenderSystem.enableBlend();
-		// TODO 1.21.6
-		//RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, Math.max(screen.listTransition.getAsFloat(), 0.01f));
+		int col = ARGB.colorFromFloat(transition, 1.0f, 1.0f, 1.0f);
 		pAbstractSelectionList0.blit(GuiPipeline.TEXTURED, MENU_LIST_BACKGROUND, this.getX(), this.getY(), (float) this.getRight(),
-			(float) (this.getBottom() + (int) this.scrollAmount()), this.getWidth(), this.getHeight(), 32, 32);
-		//if (transition < 0.99f) pAbstractSelectionList0.flush();
-
-		//RenderSystem.disableBlend();
-		//RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+			(float) (this.getBottom() + (int) this.scrollAmount()), this.getWidth(), this.getHeight(), 32, 32, col);
 	}
 
 	@Override
