@@ -36,7 +36,7 @@ public class CustomTextureSamplerInterceptor implements SamplerHolder {
 
 	@Override
 	public boolean addTextureSampler(TextureBinding binding, boolean defaultSampler, String... names) {
-		TextureAccess override = this.getOverride(names);
+		TextureAccess override = this.getOverride(defaultSampler, names);
 
 		if (override != null) {
 			binding = override.samplerBinding();
@@ -45,10 +45,29 @@ public class CustomTextureSamplerInterceptor implements SamplerHolder {
 		return this.samplerHolder.addTextureSampler(binding, defaultSampler, names);
 	}
 
-	private TextureAccess getOverride(String... names) {
+	private boolean hasAnySampler(String... names) {
+		for (String name : names) {
+			if (this.samplerHolder.hasSampler(name)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private TextureAccess getOverride(boolean defaultSampler, String... names) {
+		boolean directlyReferenced = this.hasAnySampler(names);
+		if (!directlyReferenced && !defaultSampler) {
+			return null;
+		}
+
 		for (String name : names) {
 			if (this.customTextureIds.containsKey(name) && !this.deactivatedOverrides.contains(name)) {
-				return this.customTextureIds.get(name);
+				TextureAccess candidate = this.customTextureIds.get(name);
+				if (directlyReferenced && !candidate.ensureUploaded()) {
+					continue;
+				}
+				return candidate;
 			}
 		}
 
@@ -57,10 +76,11 @@ public class CustomTextureSamplerInterceptor implements SamplerHolder {
 
 	@Override
 	public void addExternalSampler(int textureUnit, String... names) {
-		TextureAccess override = this.getOverride(names);
+		boolean defaultSampler = textureUnit == 0;
+		TextureAccess override = this.getOverride(defaultSampler, names);
 
 		if (override != null) {
-			this.samplerHolder.addTextureSampler(override.samplerBinding(), textureUnit == 0, names);
+			this.samplerHolder.addTextureSampler(override.samplerBinding(), defaultSampler, names);
 		} else {
 			this.samplerHolder.addExternalSampler(textureUnit, names);
 		}
@@ -68,7 +88,7 @@ public class CustomTextureSamplerInterceptor implements SamplerHolder {
 
 	@Override
 	public boolean addDrawTextureSampler(TextureBinding binding, boolean defaultSampler, String... names) {
-		TextureAccess override = this.getOverride(names);
+		TextureAccess override = this.getOverride(defaultSampler, names);
 		return override == null ? this.samplerHolder.addDrawTextureSampler(binding, defaultSampler,
 			names) : this.samplerHolder.addTextureSampler(override.samplerBinding(), defaultSampler, names);
 	}
