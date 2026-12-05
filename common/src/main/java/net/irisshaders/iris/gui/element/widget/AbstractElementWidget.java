@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.input.KeyEvent;
@@ -81,7 +82,7 @@ public abstract class AbstractElementWidget<T extends OptionMenuElement> impleme
 	}
 
 	@Override
-	public NarrationPriority narrationPriority() {
+	public NarrationPriority narrationPriority(NarrationTrigger narrationTrigger) {
 		return NarrationPriority.NONE;
 	}
 

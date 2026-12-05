@@ -3,7 +3,7 @@ package net.irisshaders.iris.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -59,15 +59,15 @@ public final class GuiUtil {
 		int vOffset = disabled ? 46 : hovered ? 86 : 66;
 
 		// Top left section
-		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, IRIS_WIDGETS_TEX, x, y, 0, vOffset, halfWidth, halfHeight, 256, 256);
+		guiGraphics.blit(GuiPipeline.TEXTURED, IRIS_WIDGETS_TEX, x, y, 0, vOffset, halfWidth, halfHeight, 256, 256);
 		// Top right section
-		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, IRIS_WIDGETS_TEX, x + halfWidth, y, 200 - (width - halfWidth), vOffset,
+		guiGraphics.blit(GuiPipeline.TEXTURED, IRIS_WIDGETS_TEX, x + halfWidth, y, 200 - (width - halfWidth), vOffset,
 			width - halfWidth, halfHeight, 256, 256);
 		// Bottom left section
-		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, IRIS_WIDGETS_TEX, x, y + halfHeight, 0, vOffset + (20 - (height - halfHeight)),
+		guiGraphics.blit(GuiPipeline.TEXTURED, IRIS_WIDGETS_TEX, x, y + halfHeight, 0, vOffset + (20 - (height - halfHeight)),
 			halfWidth, height - halfHeight, 256, 256);
 		// Bottom right section
-		guiGraphics.blit(RenderPipelines.GUI_TEXTURED, IRIS_WIDGETS_TEX, x + halfWidth, y + halfHeight, 200 - (width - halfWidth),
+		guiGraphics.blit(GuiPipeline.TEXTURED, IRIS_WIDGETS_TEX, x + halfWidth, y + halfHeight, 200 - (width - halfWidth),
 			vOffset + (20 - (height - halfHeight)), width - halfWidth, height - halfHeight, 256, 256);
 	}
 
@@ -85,15 +85,15 @@ public final class GuiUtil {
 		int innerColor = 0xDE000000;
 
 		// Top border section
-		guiGraphics.fill(RenderPipelines.GUI, x, y, x + width, y + 1, borderColor);
+		guiGraphics.fill(x, y, x + width, y + 1, borderColor);
 		// Bottom border section
-		guiGraphics.fill(RenderPipelines.GUI, x, (y + height) - 1, x + width, y + height, borderColor);
+		guiGraphics.fill(x, (y + height) - 1, x + width, y + height, borderColor);
 		// Left border section
-		guiGraphics.fill(RenderPipelines.GUI, x, y + 1, x + 1, (y + height) - 1, borderColor);
+		guiGraphics.fill(x, y + 1, x + 1, (y + height) - 1, borderColor);
 		// Right border section
-		guiGraphics.fill(RenderPipelines.GUI, (x + width) - 1, y + 1, x + width, (y + height) - 1, borderColor);
+		guiGraphics.fill((x + width) - 1, y + 1, x + width, (y + height) - 1, borderColor);
 		// Inner section
-		guiGraphics.fill(RenderPipelines.GUI, x + 1, y + 1, (x + width) - 1, (y + height) - 1, innerColor);
+		guiGraphics.fill(x + 1, y + 1, (x + width) - 1, (y + height) - 1, innerColor);
 	}
 
 	/**
@@ -152,7 +152,7 @@ public final class GuiUtil {
 	 * or other action.
 	 */
 	public static void playButtonClickSound() {
-		client().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
+		client().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
 	}
 
 	/**
@@ -188,7 +188,7 @@ public final class GuiUtil {
 		 */
 		public void draw(GuiGraphicsExtractor guiGraphics, int x, int y) {
 			// Draw the texture to the screen
-			guiGraphics.blit(RenderPipelines.GUI_TEXTURED, IRIS_WIDGETS_TEX, x, y, u, v, width, height, 256, 256);
+			guiGraphics.blit(GuiPipeline.TEXTURED, IRIS_WIDGETS_TEX, x, y, u, v, width, height, 256, 256);
 		}
 
 		public int getWidth() {

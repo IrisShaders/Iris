@@ -29,6 +29,7 @@ import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.uniforms.IrisTimeUniforms;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
@@ -310,7 +311,8 @@ public abstract class MixinLevelRenderer {
 		pipeline.beginTranslucents();
 
 		try (var newPass = RenderSystem.getDevice().createCommandEncoder()
-			.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
+			.createRenderPass(() -> "Terrain", RenderPassLayouts.COLOR_DEPTH,
+				Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
 				Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
 			original.call(instance, chunkSectionsToRender, preparedFrame, newPass);
 		}

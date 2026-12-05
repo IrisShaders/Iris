@@ -9,6 +9,7 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.features.FeatureFlags;
+import net.irisshaders.iris.gl.IrisLimits;
 import net.irisshaders.iris.gl.sampler.GlSampler;
 import net.irisshaders.iris.gl.texture.InternalTextureFormat;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
@@ -118,7 +119,7 @@ public class ShadowRenderTargets {
 	}
 
 	public int maxDrawBuffers() {
-		return RenderSystem.getDevice().getDeviceInfo().limits().maxColorAttachments();
+		return IrisLimits.maxColorAttachments();
 	}
 
 	public GpuTextureView getDepthTextureView(int index) {

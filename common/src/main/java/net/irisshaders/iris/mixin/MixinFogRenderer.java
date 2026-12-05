@@ -21,7 +21,7 @@ public class MixinFogRenderer {
 	@Inject(method = "setupFog", at = @At("HEAD"))
 	private void iris$setupLegacyWaterFog(Camera camera, int i, DeltaTracker deltaTracker, float f, ClientLevel clientLevel,
 		CallbackInfoReturnable<FogData> cir) {
-		if (camera.getFluidInCamera() == FogType.WATER) {
+		if (camera.getFogType() == FogType.WATER) {
 			Entity entity = camera.entity();
 
 			float density = 0.05F;

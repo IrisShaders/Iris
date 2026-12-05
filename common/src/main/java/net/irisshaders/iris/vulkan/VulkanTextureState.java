@@ -10,7 +10,6 @@ import org.joml.Vector4fc;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 // this system batches clears into the first render pass. Somehow a performance win that is actually notable, even though I was sure it wasn't...
 public class VulkanTextureState {
@@ -39,37 +38,38 @@ public class VulkanTextureState {
 			return descriptor;
 		}
 		var area = descriptor.renderArea();
-		for (var attachment : descriptor.colorAttachments()) {
-			if (attachment == null) {
+		for (var attachment : descriptor.attachments()) {
+			var view = attachment.textureView();
+			if (!view.texture().getFormat().hasColorAspect()) {
 				continue;
 			}
-			var view = attachment.textureView();
 			if (this.clears.containsKey(((VulkanGpuTexture) view.texture()).vkImage()) && (view.baseMipLevel() != 0 || view.mipLevels() != 1 || area.x() != 0 || area.y() != 0 || area.width() != view.getWidth(0) || area.height() != view.getHeight(0))) {
 				this.flush();
 				return descriptor;
 			}
 		}
-		var attachments = new ArrayList<RenderPassDescriptor.Attachment<Optional<Vector4fc>>>();
+		var attachments = new ArrayList<RenderPassDescriptor.Attachment>(descriptor.attachments().size());
 		boolean changed = false;
-		for (var attachment : descriptor.colorAttachments()) {
-			if (attachment == null) {
-				attachments.add(null);
+		for (var attachment : descriptor.attachments()) {
+			var view = attachment.textureView();
+			if (!view.texture().getFormat().hasColorAspect()) {
+				attachments.add(attachment);
 				continue;
 			}
 
-			var view = attachment.textureView();
 			if (view.baseMipLevel() == 0 && view.mipLevels() == 1 && area.x() == 0 && area.y() == 0 && area.width() == view.getWidth(
 				0) && area.height() == view.getHeight(0)) {
 				var clear = this.clears.remove(((VulkanGpuTexture) view.texture()).vkImage());
-				if (clear != null && attachment.clearValue().isEmpty()) {
-					attachment = new RenderPassDescriptor.Attachment<>(view, Optional.of(clear.color()));
+				if (clear != null && attachment.clearValue() == null) {
+					attachment = new RenderPassDescriptor.Attachment(view, attachment.load(), attachment.store(),
+						new RenderPassDescriptor.Attachment.ClearValue(clear.color(), 0.0f, (byte) 0));
 					changed = true;
 				}
 			}
 			attachments.add(attachment);
 		}
 
-		return changed ? new RenderPassDescriptor(descriptor.label(), attachments, descriptor.depthAttachment(),
+		return changed ? new RenderPassDescriptor(descriptor.label(), descriptor.layout(), attachments,
 			descriptor.renderArea()) : descriptor;
 	}
 

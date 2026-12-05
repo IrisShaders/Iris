@@ -28,14 +28,14 @@ public class IrisButton extends Button {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor guiGraphics, int pInt1, int pInt2, float pFloat3) {
+	protected void extractContents(GuiGraphicsExtractor guiGraphics) {
 		Minecraft lvMinecraft5 = Minecraft.getInstance();
 		//guiGraphics.flush();
 		// TODO 1.21.6
 		//RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, this.isHoveredOrFocused() ? this.alphaSupplier.getAsFloat() * 1.8f : this
 		// .alphaSupplier.getAsFloat());
 		GuiUtil.bindIrisWidgetsTexture();
-		GuiUtil.drawButton(guiGraphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.isHoveredOrFocused(),
+		GuiUtil.drawButton(guiGraphics, this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.isHovered() || this.isFocused(),
 			!this.isActive());
 		//guiGraphics.flush();
 		//RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, this.alphaSupplier.getAsFloat());

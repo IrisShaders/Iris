@@ -16,6 +16,7 @@ import com.mojang.renderpearl.backend.opengl.GlConst;
 import com.mojang.renderpearl.frontend.FrontendCommandEncoder;
 import net.irisshaders.iris.backend.ForwardingRenderPass;
 import net.irisshaders.iris.backend.GraphicsPipeline;
+import net.irisshaders.iris.backend.RenderBackend;
 import net.irisshaders.iris.backend.WorldPassCommands;
 import net.irisshaders.iris.gl.IrisRenderSystem;
 import org.lwjgl.PointerBuffer;
@@ -38,8 +39,6 @@ import java.nio.IntBuffer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.OptionalDouble;
 
 public class GlWorldCommands extends ForwardingRenderPass implements WorldPassCommands {
 	private final boolean owned;
@@ -137,12 +136,7 @@ public class GlWorldCommands extends ForwardingRenderPass implements WorldPassCo
 	@Override
 	public void setAttachments(List<GpuTextureView> colors, GpuTextureView depth, RenderArea area) {
 		this.restoreDrawBuffers();
-		var builder = RenderPassDescriptor.builder(this.descriptor.label()).withRenderArea(area);
-		colors.forEach(color -> builder.withColorAttachment(color, Optional.empty()));
-		if (depth != null) {
-			builder.withDepthAttachment(depth, OptionalDouble.empty());
-		}
-		this.descriptor = builder.build();
+		this.descriptor = RenderBackend.describeRenderPass(this.descriptor.label(), colors, depth, area);
 		int framebuffer = GlRenderBackend.getFramebuffer(colors, depth);
 		IrisRenderSystem.getGlStateManager()._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
 		int[] buffers = new int[colors.size()];

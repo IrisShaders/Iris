@@ -11,6 +11,8 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPassLayouts;
+import net.minecraft.client.renderer.SkyRenderer.SkyElement;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -100,14 +102,16 @@ public class HorizonRenderer {
 		GpuBufferSlice gpuBufferSlice = RenderSystem.getDynamicUniforms()
 			.writeTransform((Matrix4f) modelView, fogColor, new Vector3f(), new Matrix4f());
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
-			.createRenderPass(() -> "Sky", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
+			.createRenderPass(() -> "Sky", RenderPassLayouts.COLOR_DEPTH,
+				Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
 				Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setUniform("DynamicTransforms", gpuBufferSlice);
 
 			pass.setVertexBuffer(0, buffer.slice());
 			pass.setIndexBuffer(indexBuffer, indices.type());
-			pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.SKY));
+			var pipeline = RenderPipelines.sky(new RenderPipelines.SkyParameters(SkyElement.SKY_DISC));
+			pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
 			pass.drawIndexed(indexCount, 1, 0, 0, 0);
 		}
 	}

@@ -1064,7 +1064,7 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 		if (this.shadowRenderer != null) {
 			shadowRenderer.addDebugText(messages);
 		} else {
-			messages.addLine("[Iris] Shadow Maps: not used by shader pack");
+			messages.addToGroup(ShadowRenderer.DEBUG_GROUP, "[Iris] Shadow Maps: not used by shader pack");
 		}
 	}
 

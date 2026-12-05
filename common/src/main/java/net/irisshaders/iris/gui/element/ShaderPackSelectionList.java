@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -16,7 +17,6 @@ import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -89,7 +89,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 	}
 
 	@Override
-	public void extractWidgetRenderState(GuiGraphicsExtractor pAbstractSelectionList0, int pInt1, int pInt2, float pFloat3) {
+	public void extractWidgetRenderState(GuiGraphicsExtractor pAbstractSelectionList0) {
 		if (keyValid) {
 			for (WatchEvent<?> event : key.pollEvents()) {
 				if (event.kind() == StandardWatchEventKinds.OVERFLOW)
@@ -102,7 +102,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 			keyValid = key.reset();
 		}
 
-		super.extractWidgetRenderState(pAbstractSelectionList0, pInt1, pInt2, pFloat3);
+		super.extractWidgetRenderState(pAbstractSelectionList0);
 	}
 
 	public void close() throws IOException {
@@ -124,7 +124,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		//RenderSystem.enableBlend();
 		// TODO 1.21.6
 		//RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, Math.max(screen.listTransition.getAsFloat(), 0.01f));
-		pAbstractSelectionList0.blit(RenderPipelines.GUI_TEXTURED, MENU_LIST_BACKGROUND, this.getX(), this.getY(), (float) this.getRight(),
+		pAbstractSelectionList0.blit(GuiPipeline.TEXTURED, MENU_LIST_BACKGROUND, this.getX(), this.getY(), (float) this.getRight(),
 			(float) (this.getBottom() + (int) this.scrollAmount()), this.getWidth(), this.getHeight(), 32, 32);
 		//if (transition < 0.99f) pAbstractSelectionList0.flush();
 
@@ -142,9 +142,9 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		//RenderSystem.enableBlend();
 		//RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, Math.max(screen.listTransition.getAsFloat(), 0.01f));
 		int col = ARGB.colorFromFloat(transition, 1.0f, 1.0f, 1.0f);
-		pAbstractSelectionList0.blit(RenderPipelines.GUI_TEXTURED, CreateWorldScreen.HEADER_SEPARATOR, this.getX(), this.getY() - 2, 0.0F,
+		pAbstractSelectionList0.blit(GuiPipeline.TEXTURED, CreateWorldScreen.HEADER_SEPARATOR, this.getX(), this.getY() - 2, 0.0F,
 			0.0F, this.getWidth(), 2, 32, 2, col);
-		pAbstractSelectionList0.blit(RenderPipelines.GUI_TEXTURED, CreateWorldScreen.FOOTER_SEPARATOR, this.getX(), this.getBottom(), 0.0F,
+		pAbstractSelectionList0.blit(GuiPipeline.TEXTURED, CreateWorldScreen.FOOTER_SEPARATOR, this.getX(), this.getBottom(), 0.0F,
 			0.0F, this.getWidth(), 2, 32, 2, col);
 		//if (transition < 0.99f) pAbstractSelectionList0.flush();
 		//RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -264,7 +264,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean isHovered, float tickDelta) {
+		public void extractContent(GuiGraphicsExtractor guiGraphics, boolean isHovered) {
 			// Draw dividing line
 			int x = getContentX();
 			int y = getContentY();
@@ -297,7 +297,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean isHovered, float tickDelta) {
+		public void extractContent(GuiGraphicsExtractor guiGraphics, boolean isHovered) {
 			// Draw dividing line
 			int x = getContentX();
 			int y = getContentY();
@@ -379,7 +379,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean isHovered, float tickDelta) {
+		public void extractContent(GuiGraphicsExtractor guiGraphics, boolean isHovered) {
 			// Draw dividing line
 			int x = getContentX();
 			int y = getContentY();
@@ -448,7 +448,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean isHovered, float tickDelta) {
+		public void extractContent(GuiGraphicsExtractor guiGraphics, boolean isHovered) {
 			// Draw dividing line
 			int x = getContentX();
 			int y = getContentY();
@@ -472,8 +472,9 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 			}
 
 			MutableComponent text = Component.literal(name);
+			boolean mouseOver = this.isMouseOver(guiGraphics.mouseX(), guiGraphics.mouseY());
 
-			if (this.isMouseOver(mouseX, mouseY)) {
+			if (mouseOver) {
 				text = text.withStyle(ChatFormatting.BOLD);
 			}
 
@@ -481,7 +482,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 				color = 0xFFFFF263;
 			}
 
-			if (!shadersEnabled && !this.isMouseOver(mouseX, mouseY)) {
+			if (!shadersEnabled && !mouseOver) {
 				color = 0xFFA2A2A2;
 			}
 

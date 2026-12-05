@@ -8,6 +8,7 @@ import com.mojang.renderpearl.backend.api.CommandEncoderBackend;
 import com.mojang.renderpearl.backend.api.RenderPassBackend;
 import com.mojang.renderpearl.frontend.FrontendCommandEncoder;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.backend.RenderBackend;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderPass;
 import net.irisshaders.iris.targets.WorldRenderTargets;
@@ -15,9 +16,6 @@ import net.irisshaders.iris.vertices.ImmediateState;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-
-import java.util.Optional;
-import java.util.OptionalDouble;
 
 @Mixin(FrontendCommandEncoder.class)
 public abstract class MixinWorldCommandEncoder {
@@ -33,29 +31,24 @@ public abstract class MixinWorldCommandEncoder {
 
 		var main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 
-		if (descriptor.colorAttachments().isEmpty() || descriptor.colorAttachments().getFirst() == null || descriptor.colorAttachments()
-			.getFirst().textureView().texture() != main.getColorTexture()) {
+		if (descriptor.layout().subpasses().size() != 1) {
+			return original.call(backend, descriptor);
+		}
+		var subpass = descriptor.layout().subpass(0);
+		if (subpass.colorAttachments().isEmpty() || subpass.colorAttachments().getByte(0) < 0 || descriptor.attachments()
+			.get(subpass.colorAttachments().getByte(0)).textureView().texture() != main.getColorTexture()) {
 			return original.call(backend, descriptor);
 		}
 
 		var phase = iris.getWorldTargetPhase();
 		var framebuffer = iris.getWorldTargets().getFramebuffer(phase);
 		var colors = framebuffer.getColorViews();
-		var depth = phase == WorldRenderTargets.Phase.SHADOW ? framebuffer.getDepthView() : descriptor.depthAttachment() == null ? null : descriptor.depthAttachment()
-			.textureView();
+		int depthAttachment = subpass.depthStencilAttachment();
+		var depth = phase == WorldRenderTargets.Phase.SHADOW ? framebuffer.getDepthView() : depthAttachment < 0 ? null : descriptor.attachments()
+			.get(depthAttachment).textureView();
 		var size = colors.isEmpty() ? framebuffer.getDepthView() : colors.getFirst();
 		var area = new RenderPass.RenderArea(0, 0, size.getWidth(0), size.getHeight(0));
-		var builder = RenderPassDescriptor.builder(descriptor.label()).withRenderArea(area);
-
-		for (var color : colors) {
-			builder.withColorAttachment(color, Optional.empty());
-		}
-
-		if (depth != null) {
-			builder.withDepthAttachment(depth, OptionalDouble.empty());
-		}
-
-		var commands = Iris.getRenderBackend().createRenderPass(builder.build());
+		var commands = Iris.getRenderBackend().createRenderPass(RenderBackend.describeRenderPass(descriptor.label(), colors, depth, area));
 
 		return new WorldRenderPass(iris, commands, area, depth, phase);
 	}

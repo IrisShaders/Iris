@@ -16,6 +16,7 @@ import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.backend.ForwardingRenderPass;
 import net.irisshaders.iris.backend.GraphicsPipeline;
+import net.irisshaders.iris.backend.RenderBackend;
 import net.irisshaders.iris.backend.WorldPassCommands;
 import net.irisshaders.iris.mixinterface.VulkanWorldPassAccess;
 import org.lwjgl.PointerBuffer;
@@ -33,8 +34,6 @@ import org.lwjgl.vulkan.VkViewport;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import java.util.List;
-import java.util.Optional;
-import java.util.OptionalDouble;
 
 import static net.irisshaders.iris.vulkan.VulkanChecks.check;
 
@@ -107,18 +106,11 @@ public class VulkanWorldCommands extends ForwardingRenderPass implements WorldPa
 
 	@Override
 	public void setAttachments(List<GpuTextureView> colors, GpuTextureView depth, RenderArea area) {
-
+		var descriptor = RenderBackend.describeRenderPass(this.descriptor.label(), colors, depth, area);
 		try (var stack = MemoryStack.stackPush()) {
 			VK10.vkCmdEndRenderPass(VulkanCommandBridge.commandBuffer());
-			var builder = RenderPassDescriptor.builder(this.descriptor.label()).withRenderArea(area);
-			for (var color : colors) {
-				builder.withColorAttachment(color, Optional.empty());
-			}
-			if (depth != null) {
-				builder.withDepthAttachment(depth, OptionalDouble.empty());
-			}
 			var backend = (VulkanRenderBackend) Iris.getRenderBackend();
-			this.descriptor = backend.textures.takeClears(builder.build());
+			this.descriptor = backend.textures.takeClears(descriptor);
 			backend.textures.flush();
 			backend.sync(VulkanSynchronization.GRAPHICS, VulkanSynchronization.GRAPHICS_READS, VulkanSynchronization.GRAPHICS_WRITES);
 			backend.getRenderPassCache().begin(VulkanCommandBridge.commandBuffer(), stack, this.descriptor);

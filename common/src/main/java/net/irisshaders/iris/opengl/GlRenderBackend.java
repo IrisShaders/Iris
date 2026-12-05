@@ -40,7 +40,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 // This will be removed in mid/late 2027. Do not add what you don't need, and don't worry too much about bad looking code.
 public class GlRenderBackend implements RenderBackend {
@@ -235,8 +234,8 @@ public class GlRenderBackend implements RenderBackend {
 
 	private void clearView(GpuTextureView view, Vector4f color) {
 		try (var pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-			RenderPassDescriptor.builder(() -> "Iris color clear").withColorAttachment(view, Optional.empty())
-				.withRenderArea(new RenderArea(0, 0, view.getWidth(0), view.getHeight(0))).build())) {
+			RenderBackend.describeRenderPass(() -> "Iris color clear", List.of(view), null,
+				new RenderArea(0, 0, view.getWidth(0), view.getHeight(0))))) {
 			IrisRenderSystem.getGlStateManager()._colorMask(0, 15);
 			clearAttachment(view.texture().getFormat(), color);
 		}

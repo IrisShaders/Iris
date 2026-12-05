@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.Projection;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
 import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -133,7 +134,8 @@ public class HandRenderer {
 			gameRenderer.gameRenderState().levelRenderState.playerRenderState, state);
 		var frame = featureRenderDispatcher.prepareFrame(submitNodeCollector);
 		try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-			.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
+			.createRenderPass(() -> "Terrain", RenderPassLayouts.COLOR_DEPTH,
+				Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
 				Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
 			FeatureRenderDispatcher.renderAllFeatures(renderPass, frame);
 		}
@@ -182,7 +184,8 @@ public class HandRenderer {
 			gameRenderer.gameRenderState().levelRenderState.playerRenderState, state);
 		var frame = featureRenderDispatcher.prepareFrame(submitNodeCollector);
 		try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-			.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
+			.createRenderPass(() -> "Terrain", RenderPassLayouts.COLOR_DEPTH,
+				Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
 				Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
 			FeatureRenderDispatcher.renderAllFeatures(renderPass, frame);
 		}

@@ -40,10 +40,13 @@ import net.irisshaders.iris.uniforms.custom.CustomUniforms;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.debug.DebugFact;
+import net.minecraft.client.gui.components.debug.DebugGroup;
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
@@ -76,8 +79,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.StringJoiner;
 
 public class ShadowRenderer {
+	public static final DebugGroup DEBUG_GROUP = DebugGroup.Builder.titleless().build();
 	public static int RESOLUTION;
 	public static boolean ACTIVE = false;
 	public static List<BlockEntity> visibleBlockEntities;
@@ -465,7 +470,8 @@ public class ShadowRenderer {
 			if (shouldRenderTerrain) {
 				pipeline.setPhase(WorldRenderingPhase.TERRAIN_SOLID);
 				try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-					.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
+					.createRenderPass(() -> "Terrain", RenderPassLayouts.COLOR_DEPTH,
+						Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
 						Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
 						OptionalDouble.empty())) {
 					sections.renderGroup(ChunkSectionLayerGroup.OPAQUE, renderPass, theSampler, atlas, false);
@@ -549,7 +555,8 @@ public class ShadowRenderer {
 
 			var frame = featureRenderDispatcher.prepareFrame(submitNodeStorage);
 			try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-				.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
+				.createRenderPass(() -> "Terrain", RenderPassLayouts.COLOR_DEPTH,
+					Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
 					Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
 					OptionalDouble.empty())) {
 				FeatureRenderDispatcher.renderAllFeatures(renderPass, frame);
@@ -573,7 +580,8 @@ public class ShadowRenderer {
 					DHCompat.renderLodPass(true);
 				}
 				try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-					.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
+					.createRenderPass(() -> "Terrain", RenderPassLayouts.COLOR_DEPTH,
+						Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
 						Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
 						OptionalDouble.empty())) {
 					sections.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, renderPass, theSampler, atlas, false);
@@ -588,7 +596,13 @@ public class ShadowRenderer {
 
 		IrisRenderSystem.restorePlayerProjection();
 
-		debugStringTerrain = Minecraft.getInstance().levelExtractor.sectionStatistics();
+		var stats = new StringJoiner(", ").setEmptyValue("(unavailable)");
+		Minecraft.getInstance().levelExtractor.sectionStatistics((name, builder) -> {
+			var fact = new DebugFact();
+			builder.accept(fact);
+			stats.add(name + ": " + fact.result().getString());
+		});
+		debugStringTerrain = stats.toString();
 
 		profiler.popPush("generate mipmaps");
 
@@ -765,25 +779,25 @@ public class ShadowRenderer {
 
 	public void addDebugText(DebugScreenDisplayer messages) {
 		if (IrisVideoSettings.getOverriddenShadowDistance(IrisVideoSettings.shadowDistance) == 0) {
-			messages.addLine("[" + Iris.MODNAME + "] Shadow Maps: off, shadow distance 0");
+			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Maps: off, shadow distance 0");
 			return;
 		}
 
 		if (Iris.getIrisConfig().areDebugOptionsEnabled()) {
-			messages.addLine("[" + Iris.MODNAME + "] Shadow Maps: " + debugStringOverall);
-			messages.addLine(
+			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Maps: " + debugStringOverall);
+			messages.addToGroup(DEBUG_GROUP,
 				"[" + Iris.MODNAME + "] Shadow Distance Terrain: " + terrainFrustumHolder.getDistanceInfo() + " Entity: " + entityFrustumHolder.getDistanceInfo());
-			messages.addLine(
+			messages.addToGroup(DEBUG_GROUP,
 				"[" + Iris.MODNAME + "] Shadow Culling Terrain: " + terrainFrustumHolder.getCullingInfo() + " Entity: " + entityFrustumHolder.getCullingInfo());
-			messages.addLine("[" + Iris.MODNAME + "] Shadow Projection: " + getProjectionInfo());
-			messages.addLine(
+			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Projection: " + getProjectionInfo());
+			messages.addToGroup(DEBUG_GROUP,
 				"[" + Iris.MODNAME + "] Shadow Terrain: " + debugStringTerrain + (shouldRenderTerrain ? "" : " (no terrain) ") + (shouldRenderTranslucent ? "" : "(no translucent)"));
-			messages.addLine("[" + Iris.MODNAME + "] Shadow Entities: " + getEntitiesDebugString());
-			messages.addLine("[" + Iris.MODNAME + "] Shadow Block Entities: " + getBlockEntitiesDebugString());
+			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Entities: " + getEntitiesDebugString());
+			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Block Entities: " + getBlockEntitiesDebugString());
 		} else {
-			messages.addLine("[" + Iris.MODNAME + "] Shadow info: " + debugStringTerrain);
-			messages.addLine("[" + Iris.MODNAME + "] E: " + renderedShadowEntities);
-			messages.addLine("[" + Iris.MODNAME + "] BE: " + renderedShadowBlockEntities);
+			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow info: " + debugStringTerrain);
+			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] E: " + renderedShadowEntities);
+			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] BE: " + renderedShadowBlockEntities);
 		}
 	}
 

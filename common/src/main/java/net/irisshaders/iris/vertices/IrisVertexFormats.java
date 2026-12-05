@@ -12,6 +12,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkMeshFor
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.TextRenderPipelineVariant;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -71,7 +72,8 @@ public class IrisVertexFormats {
 			return TERRAIN;
 		} else if (Objects.equals(format, DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR)) {
 			return GLYPH;
-		} else if (Objects.equals(format, DefaultVertexFormat.POSITION_TEX_COLOR) && pipeline.equals(RenderPipelines.TEXT_SEE_THROUGH)) {
+		} else if (Objects.equals(format, DefaultVertexFormat.POSITION_TEX_COLOR) && pipeline.equals(RenderPipelines.text(
+			new RenderPipelines.TextParameters(TextRenderPipelineVariant.WORLD_SEE_THROUGH, null)))) {
 			return GLYPH;
 		} else if (Objects.equals(format, DefaultVertexFormat.ENTITY)) {
 			return ENTITY;

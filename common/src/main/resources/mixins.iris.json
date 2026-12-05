@@ -74,6 +74,7 @@
     "MixinQuickPlayDev",
     "MixinRenderPass3",
     "MixinRenderPass_Stub",
+    "MixinRenderPassLayout",
     "MixinRenderPipeline",
     "MixinRenderSection",
     "MixinRenderSystem",

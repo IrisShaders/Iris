@@ -6,6 +6,7 @@ import com.mojang.renderpearl.api.textures.GpuTextureView;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.gl.IrisLimits;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11C;
 
@@ -62,7 +63,7 @@ public class RenderFramebuffer {
 
 	public void setDrawBuffers(int[] buffers) {
 		this.checkValid();
-		int maximum = RenderSystem.getDevice().getDeviceInfo().limits().maxColorAttachments();
+		int maximum = IrisLimits.maxColorAttachments();
 
 		if (buffers.length > maximum) {
 			throw new IllegalArgumentException("too many framebuffer attachments");

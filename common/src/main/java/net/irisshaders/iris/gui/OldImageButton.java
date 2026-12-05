@@ -1,8 +1,8 @@
 package net.irisshaders.iris.gui;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -43,7 +43,7 @@ public class OldImageButton extends Button {
 	}
 
 	@Override
-	public void extractContents(GuiGraphicsExtractor pImageButton0, int pInt1, int pInt2, float pFloat3) {
+	public void extractContents(GuiGraphicsExtractor pImageButton0) {
 		this.renderTexture(pImageButton0, this.Identifier, this.getX(), this.getY(), this.xTexStart, this.yTexStart, this.yDiffTex,
 			this.width, this.height, this.textureWidth, this.textureHeight);
 	}
@@ -53,11 +53,11 @@ public class OldImageButton extends Button {
 		int lvInt12 = pInt5;
 		if (!this.isActive()) {
 			lvInt12 = pInt5 + pInt6 * 2;
-		} else if (this.isHoveredOrFocused()) {
+		} else if (this.isHovered() || this.isFocused()) {
 			lvInt12 = pInt5 + pInt6;
 		}
 
-		pAbstractWidget0.blit(RenderPipelines.GUI_TEXTURED, pIdentifier1, pInt2, pInt3, (float) pInt4, (float) lvInt12, pInt7, pInt8, pInt9,
+		pAbstractWidget0.blit(GuiPipeline.TEXTURED, pIdentifier1, pInt2, pInt3, (float) pInt4, (float) lvInt12, pInt7, pInt8, pInt9,
 			pInt10);
 	}
 }

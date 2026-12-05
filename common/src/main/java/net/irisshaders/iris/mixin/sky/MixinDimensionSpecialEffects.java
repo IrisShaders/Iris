@@ -30,7 +30,7 @@ public class MixinDimensionSpecialEffects {
 			ci.cancel();
 		}
 
-		FogType fogType = Minecraft.getInstance().gameRenderer.mainCamera().getFluidInCamera();
+		FogType fogType = Minecraft.getInstance().gameRenderer.mainCamera().getFogType();
 
 		if (fogType != FogType.NONE) {
 			ci.cancel();

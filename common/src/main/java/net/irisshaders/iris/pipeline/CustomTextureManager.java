@@ -154,7 +154,7 @@ public class CustomTextureManager {
 				AbstractTexture texture = textures.get(textureLocation);
 
 				if (texture == null) {
-					return missingTexture.getTextureView();
+					return missingTexture.textureView();
 				}
 
 				if (pbrType == null) {

@@ -182,9 +182,9 @@ public class ExtendedShader implements AutoCloseable {
 
 		var formats = Collections.unmodifiableList(new ArrayList<>(vertexFormats));
 		return this.overrides.computeIfAbsent(new OverrideKey(source, original, formats),
-			key -> new FrontendRenderPipeline(original.name(), new IrisRenderPipeline(this, source, formats), formats,
+			key -> new FrontendRenderPipeline(original.name(), new IrisRenderPipeline(this, source, formats), original.usedVertexBufferSlots(),
 				original.uniformIndices(), original.uniforms(), original.colorTargetStates(), original.wantsDepthTexture(),
-				original.pushConstantSize()));
+				original.pushConstantSize(), original.subpass()));
 	}
 
 	public void apply(IrisRenderPass context, IrisRenderPipeline override, WorldRenderTargets.Phase phase, GpuFormat depthFormat,

@@ -6,6 +6,7 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import net.irisshaders.iris.gl.IrisLimits;
 import net.irisshaders.iris.gl.texture.DepthBufferFormat;
 import net.irisshaders.iris.shaderpack.properties.PackDirectives;
 import net.irisshaders.iris.shaderpack.properties.PackRenderTargetDirectives;
@@ -106,7 +107,7 @@ public class RenderTargets {
 	}
 
 	public int maxDrawBuffers() {
-		return RenderSystem.getDevice().getDeviceInfo().limits().maxColorAttachments();
+		return IrisLimits.maxColorAttachments();
 	}
 
 	public int getRenderTargetCount() {

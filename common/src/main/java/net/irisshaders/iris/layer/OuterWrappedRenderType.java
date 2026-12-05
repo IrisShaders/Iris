@@ -4,7 +4,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -14,7 +14,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 public class OuterWrappedRenderType extends RenderType {
-	private static final RenderSetup FAKE_SETUP = RenderSetup.builder(RenderPipelines.GUI_TEXTURED).createRenderSetup();
+	private static final RenderSetup FAKE_SETUP = RenderSetup.nonOitBuilder(GuiPipeline.TEXTURED.pipeline()).createRenderSetup();
 	private final RenderingWrapper extra;
 	private final RenderType wrapped;
 
@@ -57,9 +57,8 @@ public class OuterWrappedRenderType extends RenderType {
 		return this.wrapped.isOutline();
 	}
 
-	@Override
 	public RenderPipeline pipeline() {
-		return wrapped.pipeline();
+		return wrapped.iris$getPipeline();
 	}
 
 	@Override

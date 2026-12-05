@@ -4,6 +4,7 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
+import com.mojang.renderpearl.api.pipeline.RenderPassLayout;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.api.RenderPassBackend;
@@ -16,8 +17,7 @@ import org.joml.Vector2i;
 import org.joml.Vector4f;
 
 import java.util.List;
-import java.util.Optional;
-import java.util.OptionalDouble;
+import java.util.function.Supplier;
 
 public interface RenderBackend extends AutoCloseable {
 	public WorldPassCommands createRenderPass(RenderPassDescriptor descriptor);
@@ -27,17 +27,28 @@ public interface RenderBackend extends AutoCloseable {
 	public default IrisRenderPass createRenderPass(String name, FramebufferDescription description, List<GpuTextureView> colors,
 		GpuTextureView depth, Vector2i viewport) {
 		description.validate(colors, depth, viewport);
-		var builder = RenderPassDescriptor.builder(() -> name).withRenderArea(new RenderPass.RenderArea(0, 0, viewport.x, viewport.y));
+		return this.createRenderPass(describeRenderPass(() -> name, colors, depth,
+			new RenderPass.RenderArea(0, 0, viewport.x, viewport.y)));
+	}
 
+	static RenderPassDescriptor describeRenderPass(Supplier<String> label, List<GpuTextureView> colors, GpuTextureView depth,
+		RenderPass.RenderArea area) {
+		var layout = RenderPassLayout.builder("Iris");
+		var subpass = layout.withSubpass("Iris");
 		for (var color : colors) {
-			builder.withColorAttachment(color, Optional.empty());
+			subpass.withColorAttachment(layout.withAttachment(color.texture().getFormat()));
 		}
 
 		if (depth != null) {
-			builder.withDepthAttachment(depth, OptionalDouble.empty());
+			subpass.withDepthAttachment(layout.withAttachment(depth.texture().getFormat()));
 		}
 
-		return this.createRenderPass(builder.build());
+		var builder = RenderPassDescriptor.builder(label, layout.build());
+		colors.forEach(builder::withAttachment);
+		if (depth != null) {
+			builder.withAttachment(depth);
+		}
+		return builder.build(area);
 	}
 
 	void generateMipmaps(GpuTexture texture, boolean linear);
