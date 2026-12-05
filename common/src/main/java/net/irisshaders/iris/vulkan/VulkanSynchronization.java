@@ -6,6 +6,7 @@ import org.lwjgl.vulkan.VkMemoryBarrier2;
 
 import static org.lwjgl.vulkan.KHRSynchronization2.*;
 
+// This should be replaced with a render graph: I want to implement https://ipotrick.github.io/site/blogs/practical-efficient-rendergraphs/
 public class VulkanSynchronization {
 	public static final long GRAPHICS = VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT_KHR | VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT_KHR;
 	public static final long GRAPHICS_READS = VK_ACCESS_2_SHADER_READ_BIT_KHR | VK_ACCESS_2_UNIFORM_READ_BIT_KHR
@@ -30,7 +31,6 @@ public class VulkanSynchronization {
 			}
 		}
 		if (writes != 0) {
-			// A write to one category must not erase producers in other categories.
 			this.writerStages |= stage;
 			this.writerAccess |= writes;
 		}

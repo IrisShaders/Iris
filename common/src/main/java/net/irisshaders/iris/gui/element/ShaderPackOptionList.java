@@ -64,6 +64,7 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 
 	public void rebuild() {
 		this.clearEntries();
+		this.elementWidgets.clear();
 		this.setScrollAmount(0);
 		OptionMenuConstructor.constructAndApplyToScreen(this.container, this.screen, this, navigation);
 	}
@@ -80,15 +81,11 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 	@Override
 	protected void extractListBackground(GuiGraphicsExtractor pAbstractSelectionList0) {
 		float transition = screen.listTransition.getAsFloat();
-		//RenderSystem.enableBlend();
-		// TODO 1.21.6
-		//RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, Math.max(screen.listTransition.getAsFloat(), 0.01f));
+		if (transition < 0.02f)
+			return;
+		int col = ARGB.colorFromFloat(transition, 1.0f, 1.0f, 1.0f);
 		pAbstractSelectionList0.blit(RenderPipelines.GUI_TEXTURED, MENU_LIST_BACKGROUND, this.getX(), this.getY(), (float) this.getRight(),
-			(float) (this.getBottom() + (int) this.scrollAmount()), this.getWidth(), this.getHeight(), 32, 32);
-		//if (transition < 0.99f) pAbstractSelectionList0.flush();
-
-		//RenderSystem.disableBlend();
-		//RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+			(float) (this.getBottom() + (int) this.scrollAmount()), this.getWidth(), this.getHeight(), 32, 32, col);
 	}
 
 	@Override

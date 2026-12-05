@@ -120,7 +120,7 @@ tasks.register<Exec>("nsightGpuTrace") {
     inheritRunEnvironment(runTask)
 
     commandLine(
-        "/opt/nsight-graphics/NVIDIA-Nsight-Graphics-2026.3/host/linux-desktop-nomad-x64/ngfx",
+        "/opt/nsight-graphics/NVIDIA-Nsight-Graphics-2026.4/host/linux-desktop-nomad-x64/ngfx",
         "--activity=GPU Trace Profiler",
         "--exe=$javaExe",
         "--args=$javaArgs",

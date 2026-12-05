@@ -121,7 +121,7 @@ public class VulkanDepthMipmaps implements AutoCloseable {
 					var scissor = VkRect2D.calloc(1, stack);
 					scissor.extent().set(width, height);
 					VK10.vkCmdSetScissor(command, 0, scissor);
-					heap.bind(command);
+					heap.bind(command, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS);
 					KHRPushDescriptor.vkCmdPushDescriptorSetKHR(command, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS,
 						this.depthMipPipeline.layout(), SamplerHeapLayout.DRAW_DESCRIPTOR_SET, writes);
 					this.depthMipPipeline.bind(command, null);

@@ -329,9 +329,15 @@ public class ShaderPack {
 			// directly. This removes one obstacle to accurate reporting of line numbers for errors,
 			// though there exist many more (such as relocating all #extension directives and similar things)
 			String source = builder.toString();
-			source = JcppProcessor.glslPreprocessSource(source, finalEnvironmentDefines1, shaderPackOptions.getRealtimeSettings());
+			RealtimeSettings realtime = shaderPackOptions.getRealtimeSettings();
+			String file = pathString.substring(pathString.lastIndexOf('/') + 1);
 
-			return source;
+			// Voxy declares its uniforms itself, and declarations in front of voxy.json break it
+			if (file.startsWith("voxy")) {
+				return realtime.forVoxy(file, JcppProcessor.glslPreprocessSource(source, finalEnvironmentDefines1));
+			}
+
+			return JcppProcessor.glslPreprocessSource(source, finalEnvironmentDefines1, realtime);
 		};
 
 		this.base = new ProgramSet(AbsolutePackPath.fromAbsolutePath("/" + dimensionMap.getOrDefault(new NamespacedId("*", "*"), "")),

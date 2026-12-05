@@ -24,6 +24,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Options listed in realtime.properties are delivered to the shaders as frame uniforms instead of being
@@ -38,6 +39,8 @@ public class RealtimeSettings {
 
 	private static final String UNIFORM_PREFIX = "settingsUniform_";
 	private static final Pattern USAGE = Pattern.compile(UNIFORM_PREFIX + "(\\w+)");
+	// Group 1 is the first character of the list, which is ] when it is empty
+	private static final Pattern VOXY_UNIFORMS = Pattern.compile("\"uniforms\"\\s*:\\s*\\[(?=\\s*(\\S))");
 
 	private final Map<String, Type> types;
 	private final Map<String, String> macros;
@@ -198,6 +201,23 @@ public class RealtimeSettings {
 		}
 
 		return declarations.toString();
+	}
+
+	// Voxy declares the uniforms in the list of voxy.json itself
+	public String forVoxy(String file, String source) {
+		if (source == null || types.isEmpty()) {
+			return source;
+		}
+
+		if (file.equals("voxy.json")) {
+			String names = types.keySet().stream().map(name -> '"' + uniformName(name) + '"').collect(Collectors.joining(","));
+			// if no uniforms yet don't end in a trailing comma
+			return VOXY_UNIFORMS.matcher(source).replaceFirst(
+				list -> list.group() + names + (list.group(1).equals("]") ? "" : ","));
+		}
+		// voxy hates bool uniforms :(
+		return USAGE.matcher(source).replaceAll(
+			use -> types.get(use.group(1)) == Type.BOOL ? "(" + use.group() + " != 0)" : use.group());
 	}
 
 	public void registerUniforms(UniformHolder holder) {

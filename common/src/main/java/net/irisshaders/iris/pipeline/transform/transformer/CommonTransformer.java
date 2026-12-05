@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.douira.glsl_transformer.ast.node.Identifier;
 import io.github.douira.glsl_transformer.ast.node.TranslationUnit;
 import io.github.douira.glsl_transformer.ast.node.declaration.DeclarationMember;
+import io.github.douira.glsl_transformer.ast.node.declaration.InterfaceBlockDeclaration;
 import io.github.douira.glsl_transformer.ast.node.declaration.TypeAndInitDeclaration;
 import io.github.douira.glsl_transformer.ast.node.expression.Expression;
 import io.github.douira.glsl_transformer.ast.node.expression.LiteralExpression;
@@ -12,8 +13,10 @@ import io.github.douira.glsl_transformer.ast.node.expression.binary.ArrayAccessE
 import io.github.douira.glsl_transformer.ast.node.expression.unary.FunctionCallExpression;
 import io.github.douira.glsl_transformer.ast.node.external_declaration.DeclarationExternalDeclaration;
 import io.github.douira.glsl_transformer.ast.node.external_declaration.ExternalDeclaration;
+import io.github.douira.glsl_transformer.ast.node.type.qualifier.InvariantQualifier;
 import io.github.douira.glsl_transformer.ast.node.type.qualifier.StorageQualifier;
 import io.github.douira.glsl_transformer.ast.node.type.qualifier.StorageQualifier.StorageType;
+import io.github.douira.glsl_transformer.ast.node.type.qualifier.TypeQualifier;
 import io.github.douira.glsl_transformer.ast.node.type.specifier.BuiltinFixedTypeSpecifier;
 import io.github.douira.glsl_transformer.ast.node.type.specifier.BuiltinFixedTypeSpecifier.BuiltinType.TypeKind;
 import io.github.douira.glsl_transformer.ast.node.type.specifier.BuiltinNumericTypeSpecifier;
@@ -33,6 +36,7 @@ import it.unimi.dsi.fastutil.longs.LongSet;
 import net.irisshaders.iris.gl.blending.AlphaTest;
 import net.irisshaders.iris.gl.shader.ShaderType;
 import net.irisshaders.iris.pipeline.GraphicsBackend;
+import net.irisshaders.iris.pipeline.transform.Glsl;
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 import net.irisshaders.iris.pipeline.transform.parameter.Parameters;
 import net.irisshaders.iris.pipeline.transform.parameter.SodiumParameters;
@@ -308,8 +312,36 @@ public class CommonTransformer {
 
 			tree.parseAndInjectNode(t, ASTInjectionPoint.BEFORE_DECLARATIONS, "vec4 iris_FrontColor;");
 			root.rename("gl_FrontColor", "iris_FrontColor");
+		}
 
-			if (GraphicsBackend.isVulkan() && !(parameters instanceof TextureStageParameters)) tree.parseAndInjectNode(t, ASTInjectionPoint.BEFORE_ALL, "invariant gl_Position;");
+		if (GraphicsBackend.isVulkan() && !(parameters instanceof TextureStageParameters)
+			&& parameters.type != PatchShaderType.FRAGMENT && parameters.type != PatchShaderType.COMPUTE) {
+			// tl;dr of this: in geometry/tessellation, if a `gl_PerVertex` block is declared with `gl_Position`, we need to add `invariant` to that; otherwise, it can be global.
+			var position = root.nodeIndex.getStream(InterfaceBlockDeclaration.class)
+				.filter(block -> block.getBlockName().getName().equals("gl_PerVertex") && Glsl.hasStorage(block.getTypeQualifier(), StorageType.OUT))
+				.flatMap(block -> block.getStructBody().getMembers().stream())
+				.filter(member -> member.getDeclarators().stream().anyMatch(declarator -> declarator.getName().getName().equals("gl_Position")))
+				.findFirst();
+			if (position.isPresent()) {
+				var type = position.get().getType();
+				var qualifier = type.getTypeQualifier();
+				if (qualifier == null) {
+					type.setTypeQualifier(new TypeQualifier(Stream.of(new InvariantQualifier())));
+				} else if (qualifier.getParts().stream().noneMatch(InvariantQualifier.class::isInstance)) {
+					qualifier.getParts().add(0, new InvariantQualifier());
+				}
+			} else if (parameters.type == PatchShaderType.TESS_CONTROL) {
+				// invariant gl_Position; is apparantly not valid in TCS
+				tree.parseAndInjectNode(t, ASTInjectionPoint.BEFORE_ALL, """
+					out gl_PerVertex {
+						invariant vec4 gl_Position;
+						float gl_PointSize;
+					 	float gl_ClipDistance[];
+					 	float gl_CullDistance[];
+					} gl_out[];""");
+			} else {
+				tree.parseAndInjectNode(t, ASTInjectionPoint.BEFORE_ALL, "invariant gl_Position;");
+			}
 		}
 
 		if (parameters.type.glShaderType == ShaderType.FRAGMENT) {
