@@ -20,6 +20,7 @@ import net.irisshaders.iris.samplers.ProgramSamplers;
 import net.irisshaders.iris.samplers.SamplerBindingPlan;
 import net.irisshaders.iris.samplers.SamplerBindingPlan.DescriptorIndices;
 import net.irisshaders.iris.samplers.SamplerHeapLayout;
+import net.irisshaders.iris.samplers.VulkanHeapLayout;
 import org.lwjgl.vulkan.VK10;
 
 import java.util.Comparator;
@@ -35,6 +36,7 @@ public class VulkanPackResources implements PackResources {
 	private final Map<Integer, ShaderStorageBuffer> storageBuffers = new TreeMap<>();
 	private final Map<SamplerHeapLayout.Slot, DescriptorIndices> descriptors = new LinkedHashMap<>();
 	private final Object2IntMap<ShaderStorageBuffer> buffers = new Object2IntLinkedOpenHashMap<>();
+	private final Object2IntMap<Object> storageImages = new Object2IntLinkedOpenHashMap<>();
 
 	public VulkanPackResources(PackSamplers pack) {
 		this.pack = pack;
@@ -125,6 +127,27 @@ public class VulkanPackResources implements PackResources {
 		return Int2IntMaps.unmodifiable(indices);
 	}
 
+	public Map<String, Integer> assignStorageImages(ProgramSamplers resources) {
+		if (resources.getImages().isEmpty()) return Map.of();
+		var heap = this.getSamplerHeap();
+		var bindings = new LinkedHashMap<String, Integer>();
+		resources.getImages().forEach((name, image) -> {
+			int index;
+			if (image.renderTarget() != null) {
+				var source = image.renderTarget().get();
+				index = this.storageImages.computeIntIfAbsent(source, unused -> heap.addStorageImage(
+					() -> ((VulkanGpuTextureView) source.target().getTextureView(source.alt(), false)).vkImageView()));
+			} else if (image.image() != null) {
+				index = this.storageImages.computeIntIfAbsent(name, unused -> heap.addStorageImage(() -> image.image().get().getView()));
+			} else {
+				index = this.storageImages.computeIntIfAbsent(image.texture(), unused -> heap.addStorageImage(
+					() -> ((VulkanGpuTextureView) image.texture().get()).vkImageView()));
+			}
+			bindings.put(name, VulkanHeapLayout.STORAGE_IMAGES_BINDING + index);
+		});
+		return Map.copyOf(bindings);
+	}
+
 	public void update(Map<SamplerHeapLayout.Slot, VulkanSamplerHeap.Entry> entries) {
 		for (var entry : entries.entrySet()) {
 			if (this.getLayout().isDraw(entry.getKey())) continue;
@@ -157,6 +180,7 @@ public class VulkanPackResources implements PackResources {
 		this.closed = true;
 		this.descriptors.clear();
 		this.buffers.clear();
+		this.storageImages.clear();
 		this.textures.clear();
 		this.storageBuffers.clear();
 		if (this.heap != null) {

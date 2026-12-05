@@ -3,7 +3,6 @@ package net.irisshaders.iris.pbr;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.opengl.GlTexture;
 import net.irisshaders.iris.gl.state.StateUpdateNotifiers;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -18,7 +17,7 @@ public final class TextureTracker {
 		StateUpdateNotifiers.bindTextureNotifier = listener -> bindTextureListener = listener;
 	}
 
-	private final Map<GpuTexture, AbstractTexture> textures = new WeakHashMap<>();
+	private final Map<GpuTexture, Object> textures = new WeakHashMap<>();
 	private final Map<GpuTexture, Integer> identities = new WeakHashMap<>();
 	private GpuTexture boundTexture;
 	private int nextIdentity = 1;
@@ -27,11 +26,11 @@ public final class TextureTracker {
 		return texture == null ? 0 : this.identities.computeIfAbsent(texture, unused -> this.nextIdentity++);
 	}
 
-	public void trackTexture(GpuTexture texture, AbstractTexture owner) {
+	public void trackTexture(GpuTexture texture, Object owner) {
 		this.textures.put(texture, owner);
 	}
 
-	public @Nullable AbstractTexture getTexture(GpuTexture texture) {
+	public @Nullable Object getTexture(GpuTexture texture) {
 		return this.textures.get(texture);
 	}
 

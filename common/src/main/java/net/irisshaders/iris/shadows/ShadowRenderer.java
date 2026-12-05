@@ -462,7 +462,7 @@ public class ShadowRenderer {
 				this.levelRenderState.cameraRenderState.pos.x, this.levelRenderState.cameraRenderState.pos.y,
 				this.levelRenderState.cameraRenderState.pos.z);
 
-			var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getTextureView();
+			var atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getTexture().textureView();
 			if (this.shouldRenderDH) {
 				DHCompat.renderLodPass(false);
 			}
@@ -474,7 +474,7 @@ public class ShadowRenderer {
 						Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
 						Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
 						OptionalDouble.empty())) {
-					sections.renderGroup(ChunkSectionLayerGroup.OPAQUE, renderPass, theSampler, atlas, false);
+					sections.renderGroup(ChunkSectionLayerGroup.OPAQUE, renderPass, theSampler, atlas, null, false, false);
 				}
 				pipeline.setPhase(WorldRenderingPhase.NONE);
 
@@ -584,7 +584,7 @@ public class ShadowRenderer {
 						Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
 						Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
 						OptionalDouble.empty())) {
-					sections.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, renderPass, theSampler, atlas, false);
+					sections.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, renderPass, theSampler, atlas, null, false, false);
 				}
 				pipeline.setPhase(WorldRenderingPhase.NONE);
 			}

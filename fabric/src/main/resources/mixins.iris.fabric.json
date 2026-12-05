@@ -5,8 +5,8 @@
   "refmap": "iris-fabric.refmap.json",
   "compatibilityLevel": "JAVA_8",
   "client": [
-    "MixinExtendedBlockModelFeatureRenderer",
-    "MixinExtendedBlockModelSubmit",
+    //"MixinExtendedBlockModelFeatureRenderer",
+    //"MixinExtendedBlockModelSubmit",
     "MixinFluidRendererImpl",
     "MixinRenderTypes"
   ],

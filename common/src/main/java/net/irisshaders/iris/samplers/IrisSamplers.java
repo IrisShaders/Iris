@@ -21,7 +21,7 @@ import net.irisshaders.iris.shadows.ShadowRenderTargets;
 import net.irisshaders.iris.targets.CustomImage;
 import net.irisshaders.iris.targets.RenderTargetMipmapState;
 import net.irisshaders.iris.targets.RenderTargets;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 import java.util.List;
 import java.util.OptionalDouble;
@@ -176,27 +176,27 @@ public class IrisSamplers {
 		return samplers.hasSampler("normals") || samplers.hasSampler("specular");
 	}
 
-	public static void addLevelSamplers(SamplerHolder samplers, WorldRenderingPipeline pipeline, AbstractTexture whitePixel,
+	public static void addLevelSamplers(SamplerHolder samplers, WorldRenderingPipeline pipeline, TextureHandle whitePixel,
 		boolean hasTexture, boolean hasLightmap, boolean hasOverlay) {
 		if (hasTexture) {
 			samplers.addExternalSampler(ALBEDO_TEXTURE_UNIT, "tex", "texture", "gtexture", "u_MainSampler", "Sampler0");
 		} else {
 			// TODO: Rebind unbound sampler IDs instead of hardcoding a list...
-			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::getTextureView, () -> GlSampler.NEAREST),
+			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::textureView, () -> GlSampler.NEAREST),
 				false, "tex", "texture", "gtexture", "u_MainSampler", "Sampler0", "gcolor", "colortex0");
 		}
 
 		if (hasLightmap) {
 			samplers.addExternalSampler(LIGHTMAP_TEXTURE_UNIT, "lightmap", "Sampler2");
 		} else {
-			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::getTextureView, () -> GlSampler.NEAREST),
+			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::textureView, () -> GlSampler.NEAREST),
 				false, "lightmap", "Sampler2");
 		}
 
 		if (hasOverlay) {
 			samplers.addExternalSampler(OVERLAY_TEXTURE_UNIT, "iris_overlay", "Sampler1");
 		} else {
-			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::getTextureView, () -> GlSampler.NEAREST),
+			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::textureView, () -> GlSampler.NEAREST),
 				false, "iris_overlay", "Sampler1");
 		}
 

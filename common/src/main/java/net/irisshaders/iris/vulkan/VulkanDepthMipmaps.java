@@ -7,12 +7,12 @@ import com.mojang.renderpearl.backend.vulkan.VulkanGpuTextureView;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gl.sampler.GlSampler;
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
+import net.irisshaders.iris.pipeline.transform.ShaderResourceLayout;
 import net.irisshaders.iris.pipeline.transform.vulkan.VulkanShaderPatcher;
 import net.irisshaders.iris.samplers.SamplerBindingPlan;
 import net.irisshaders.iris.samplers.SamplerHeapLayout;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
-import org.lwjgl.vulkan.KHRPushDescriptor;
 import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkDescriptorImageInfo;
 import org.lwjgl.vulkan.VkRect2D;
@@ -29,6 +29,7 @@ import static org.lwjgl.vulkan.KHRSynchronization2.*;
 public class VulkanDepthMipmaps implements AutoCloseable {
 	private final Map<GpuTexture, List<GpuTextureView>> depthMipViews = new IdentityHashMap<>();
 	private VulkanGraphicsPipeline depthMipPipeline;
+	private List<ShaderResourceLayout.Descriptor> drawDescriptors;
 
 	private void initialize(VulkanSamplerHeap heap) {
 		var backend = VulkanCommandBridge.getDevice();
@@ -58,8 +59,10 @@ public class VulkanDepthMipmaps implements AutoCloseable {
 				var fragment = compiler.compile("depth-mips.fsh", PatchShaderType.FRAGMENT, shader.sources().get(PatchShaderType.FRAGMENT));
 
 				try {
+					var descriptors = shader.layout().descriptors();
 					this.depthMipPipeline = new VulkanGraphicsPipeline(backend.vkDevice(), heap, vertex, fragment,
-						VK10.VK_FORMAT_D32_SFLOAT, heap.drawLayout(shader.layout().descriptors()));
+						VK10.VK_FORMAT_D32_SFLOAT, heap.drawLayout(descriptors));
+					this.drawDescriptors = descriptors;
 				} finally {
 					MemoryUtil.memFree(fragment);
 				}
@@ -94,6 +97,7 @@ public class VulkanDepthMipmaps implements AutoCloseable {
 			}
 		});
 		var command = VulkanCommandBridge.commandBuffer();
+		long drawLayout = heap.drawLayout(this.drawDescriptors);
 
 		try (var stack = MemoryStack.stackPush()) {
 			var sourceInfo = VkDescriptorImageInfo.calloc(1, stack);
@@ -122,8 +126,8 @@ public class VulkanDepthMipmaps implements AutoCloseable {
 					scissor.extent().set(width, height);
 					VK10.vkCmdSetScissor(command, 0, scissor);
 					heap.bind(command, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS);
-					KHRPushDescriptor.vkCmdPushDescriptorSetKHR(command, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS,
-						this.depthMipPipeline.layout(), SamplerHeapLayout.DRAW_DESCRIPTOR_SET, writes);
+					VulkanCommandBridge.bindDrawDescriptors(command, VK10.VK_PIPELINE_BIND_POINT_GRAPHICS,
+						this.depthMipPipeline.layout(), drawLayout, writes, stack);
 					this.depthMipPipeline.bind(command, null);
 					VK10.vkCmdDraw(command, 3, 1, 0, 0);
 				} finally {

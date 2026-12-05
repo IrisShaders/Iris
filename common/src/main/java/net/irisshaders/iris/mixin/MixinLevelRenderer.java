@@ -38,6 +38,7 @@ import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.network.chat.Component;
@@ -78,6 +79,9 @@ public abstract class MixinLevelRenderer {
 	@Shadow
 	@Final
 	private LevelRenderState levelRenderState;
+	@Shadow
+	@Final
+	private OptionsRenderState optionsRenderState;
 	@Shadow
 	@Final
 	private CloudRenderer cloudRenderer;
@@ -127,6 +131,9 @@ public abstract class MixinLevelRenderer {
 		}
 
 		pipeline = Iris.getPipelineManager().preparePipeline(Iris.getCurrentDimension());
+		if (pipeline instanceof IrisRenderingPipeline) {
+			this.optionsRenderState.improvedFog = false;
+		}
 
 		this.disableFrustumCulling = pipeline.shouldDisableFrustumCulling();
 

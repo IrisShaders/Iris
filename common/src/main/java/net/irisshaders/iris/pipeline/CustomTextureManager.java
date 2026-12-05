@@ -7,7 +7,6 @@ import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gl.texture.TextureAccess;
 import net.irisshaders.iris.gl.texture.TextureType;
 import net.irisshaders.iris.gl.texture.TextureWrapper;
-import net.irisshaders.iris.mixin.texture.TextureManagerAccessor;
 import net.irisshaders.iris.pbr.texture.PBRTextureHolder;
 import net.irisshaders.iris.pbr.texture.PBRTextureManager;
 import net.irisshaders.iris.pbr.texture.PBRType;
@@ -16,11 +15,11 @@ import net.irisshaders.iris.shaderpack.texture.CustomTextureData;
 import net.irisshaders.iris.shaderpack.texture.TextureStage;
 import net.irisshaders.iris.targets.backed.NativeImageBackedCustomTexture;
 import net.irisshaders.iris.targets.backed.NativeImageBackedNoiseTexture;
+import net.irisshaders.iris.targets.backed.NativeImageBackedTexture;
 import net.irisshaders.iris.targets.backed.RawTexture;
 import net.minecraft.IdentifierException;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 import org.apache.commons.io.FilenameUtils;
@@ -35,7 +34,7 @@ public class CustomTextureManager {
 	private final Object2ObjectMap<String, TextureAccess> irisCustomTextures = new Object2ObjectOpenHashMap<>();
 	private final TextureAccess noise;
 
-	private final List<AbstractTexture> ownedTextures = new ArrayList<>();
+	private final List<NativeImageBackedTexture> ownedTextures = new ArrayList<>();
 	private final List<RawTexture> ownedRawTextures = new ArrayList<>();
 
 	public CustomTextureManager(PackDirectives packDirectives,
@@ -142,32 +141,26 @@ public class CustomTextureManager {
 			TextureManager textureManager = Minecraft.getInstance().getTextureManager();
 
 			if (pbrType != null) {
-				location = location.substring(0, extensionIndex - pbrType.getSuffix().length()) + location.substring(extensionIndex);
+				location = withoutExtension.substring(0, withoutExtension.length() - pbrType.getSuffix().length())
+					+ (extensionIndex == -1 ? "" : location.substring(extensionIndex));
 			}
 
 			Identifier textureLocation = Identifier.fromNamespaceAndPath(namespace, location);
 			textureManager.getTexture(textureLocation);
-			var missingTexture = textureManager.getTexture(MissingTextureAtlasSprite.getLocation());
-			var textures = ((TextureManagerAccessor) textureManager).iris$getTextures();
-
 			return new TextureWrapper(() -> {
-				AbstractTexture texture = textures.get(textureLocation);
-
-				if (texture == null) {
-					return missingTexture.textureView();
-				}
+				TextureHandle texture = textureManager.getTexture(textureLocation);
 
 				if (pbrType == null) {
-					return texture.getTextureView();
+					return texture.textureView();
 				}
 
-				PBRTextureHolder pbrHolder = PBRTextureManager.INSTANCE.getOrLoadHolder(texture.getTexture());
-				AbstractTexture pbrTexture = switch (pbrType) {
+				PBRTextureHolder pbrHolder = PBRTextureManager.INSTANCE.getOrLoadHolder(texture.textureView().texture());
+				TextureHandle pbrTexture = switch (pbrType) {
 					case NORMAL -> pbrHolder.normalTexture();
 					case SPECULAR -> pbrHolder.specularTexture();
 				};
 
-				return pbrTexture.getTextureView();
+				return pbrTexture.textureView();
 			}, TextureType.TEXTURE_2D);
 		}
 		throw new IllegalArgumentException("Don't know texture type!");
@@ -190,7 +183,7 @@ public class CustomTextureManager {
 	}
 
 	public void destroy() {
-		ownedTextures.forEach(AbstractTexture::close);
+		ownedTextures.forEach(NativeImageBackedTexture::close);
 		this.ownedRawTextures.forEach(RawTexture::destroy);
 	}
 }

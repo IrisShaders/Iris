@@ -34,7 +34,6 @@ import org.lwjgl.vulkan.VkPipelineLayoutCreateInfo;
 import org.lwjgl.vulkan.VkPipelineLibraryCreateInfoKHR;
 import org.lwjgl.vulkan.VkPipelineMultisampleStateCreateInfo;
 import org.lwjgl.vulkan.VkPipelineRasterizationStateCreateInfo;
-import org.lwjgl.vulkan.VkPipelineRenderingCreateInfo;
 import org.lwjgl.vulkan.VkPipelineShaderStageCreateInfo;
 import org.lwjgl.vulkan.VkPipelineTessellationDomainOriginStateCreateInfo;
 import org.lwjgl.vulkan.VkPipelineTessellationStateCreateInfo;
@@ -78,27 +77,27 @@ public class VulkanGraphicsPipeline implements AutoCloseable {
 	public VulkanGraphicsPipeline(VkDevice device, VulkanSamplerHeap heap, ByteBuffer vertexSpirv, ByteBuffer fragmentSpirv,
 		int depthFormat, long drawLayout) {
 		this(device, heap, Map.of(PatchShaderType.VERTEX, vertexSpirv, PatchShaderType.FRAGMENT, fragmentSpirv), new int[0], 0,
-			List.of(), List.of(), null, null, depthFormat, null, drawLayout, false);
+			List.of(), List.of(), null, null, depthFormat, null, drawLayout);
 	}
 
 	public VulkanGraphicsPipeline(VkDevice device, VulkanSamplerHeap heap,
 		Map<PatchShaderType, ByteBuffer> stages, int[] outputFormats, int vertexStride, List<Attribute> attributes, List<BlendMode> blends,
-		BitSet writtenAttachments, WorldState world, long drawLayout, boolean minecraftPass) {
+		BitSet writtenAttachments, WorldState world, long drawLayout) {
 		this(device, heap, stages, outputFormats, vertexStride, attributes, blends, writtenAttachments, world,
-			VK10.VK_FORMAT_UNDEFINED, null, drawLayout, minecraftPass);
+			VK10.VK_FORMAT_UNDEFINED, null, drawLayout);
 	}
 
 	public VulkanGraphicsPipeline(VkDevice device, VulkanSamplerHeap heap, ShaderLibrary library,
 		int[] outputFormats, int vertexStride, List<Attribute> attributes, List<BlendMode> blends, BitSet writtenAttachments,
-		WorldState world, long drawLayout, boolean minecraftPass) {
+		WorldState world, long drawLayout) {
 		this(device, heap, Map.of(), outputFormats, vertexStride, attributes, blends, writtenAttachments, world,
-			VK10.VK_FORMAT_UNDEFINED, library, drawLayout, minecraftPass);
+			VK10.VK_FORMAT_UNDEFINED, library, drawLayout);
 	}
 
 	private VulkanGraphicsPipeline(VkDevice device, VulkanSamplerHeap heap,
 		Map<PatchShaderType, ByteBuffer> stages, int[] outputFormats, int vertexStride, List<Attribute> attributes, List<BlendMode> blends,
 		BitSet writtenAttachments, WorldState world, int depthFormat, ShaderLibrary library,
-		long drawLayout, boolean minecraftPass) {
+		long drawLayout) {
 		boolean tessellation = library == null ? stages.containsKey(PatchShaderType.TESS_CONTROL) : library.tessellation;
 
 		this.device = device;
@@ -238,7 +237,7 @@ public class VulkanGraphicsPipeline implements AutoCloseable {
 				colorBlend.pAttachments(attachments);
 			}
 
-			long renderPass = minecraftPass ? 0 : ((VulkanRenderBackend) Iris.getRenderBackend()).getRenderPassCache()
+			long renderPass = ((VulkanRenderBackend) Iris.getRenderBackend()).getRenderPassCache()
 				.get(outputFormats, attachmentDepthFormat);
 
 			var info = VkGraphicsPipelineCreateInfo.calloc(1, stack).sType$Default().renderPass(renderPass).pStages(shaderStages)
@@ -253,14 +252,6 @@ public class VulkanGraphicsPipeline implements AutoCloseable {
 					VkPipelineDynamicStateCreateInfo.calloc(stack).sType$Default()
 						.pDynamicStates(stack.ints(VK10.VK_DYNAMIC_STATE_VIEWPORT, VK10.VK_DYNAMIC_STATE_SCISSOR)))
 				.layout(this.pipelineLayout);
-
-			if (minecraftPass) {
-				var rendering = VkPipelineRenderingCreateInfo.calloc(stack).sType$Default().depthAttachmentFormat(attachmentDepthFormat);
-				if (outputFormats.length != 0) {
-					rendering.pColorAttachmentFormats(stack.ints(outputFormats));
-				}
-				info.pNext(rendering);
-			}
 
 			if (tessellation) {
 				info.pTessellationState(VkPipelineTessellationStateCreateInfo.calloc(stack).sType$Default().patchControlPoints(3).pNext(
@@ -436,9 +427,9 @@ public class VulkanGraphicsPipeline implements AutoCloseable {
 			}).pipeline;
 		}
 
-		public void prepareFragment(int[] outputFormats, WorldState world, boolean minecraftPass) {
+		public void prepareFragment(int[] outputFormats, WorldState world) {
 			int depthFormat = world == null ? VK10.VK_FORMAT_UNDEFINED : world.depthFormat();
-			long renderPass = minecraftPass ? 0 : ((VulkanRenderBackend) Iris.getRenderBackend()).getRenderPassCache()
+			long renderPass = ((VulkanRenderBackend) Iris.getRenderBackend()).getRenderPassCache()
 				.get(outputFormats, depthFormat);
 			try (var stack = MemoryStack.stackPush()) {
 				var state = depthStencil(stack, world, VK10.VK_FORMAT_UNDEFINED);

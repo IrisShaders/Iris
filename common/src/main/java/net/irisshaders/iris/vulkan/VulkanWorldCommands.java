@@ -101,7 +101,7 @@ public class VulkanWorldCommands extends ForwardingRenderPass implements WorldPa
 	@Override
 	public void bindPipeline(GraphicsPipeline pipeline) {
 		this.pipeline = (VulkanGraphicsShader.Pipeline) pipeline;
-		this.pipeline.bind(VulkanCommandBridge.commandBuffer(), !this.owned, this.bindings);
+		this.pipeline.bind(VulkanCommandBridge.commandBuffer(), this.bindings);
 	}
 
 	@Override

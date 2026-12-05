@@ -1,10 +1,10 @@
 package net.irisshaders.iris.pbr.loader;
 
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.jetbrains.annotations.NotNull;
 
-public interface PBRTextureLoader<T extends AbstractTexture> {
+public interface PBRTextureLoader<T> {
 	/**
 	 * This method must not modify global GL state except the texture binding for {@code GL_TEXTURE_2D}.
 	 *
@@ -15,8 +15,8 @@ public interface PBRTextureLoader<T extends AbstractTexture> {
 	void load(T texture, ResourceManager resourceManager, PBRTextureConsumer pbrTextureConsumer);
 
 	interface PBRTextureConsumer {
-		void acceptNormalTexture(@NotNull AbstractTexture texture);
+		void acceptNormalTexture(@NotNull TextureHandle texture);
 
-		void acceptSpecularTexture(@NotNull AbstractTexture texture);
+		void acceptSpecularTexture(@NotNull TextureHandle texture);
 	}
 }

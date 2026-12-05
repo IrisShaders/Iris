@@ -166,6 +166,11 @@ public class VulkanResourceTransformer {
 
 	public static ShaderResourceLayout transform(ASTParser parser, Map<PatchShaderType, TranslationUnit> trees,
 		Predicate<String> registered, UniformPlan uniformPlan, boolean vulkan) {
+		return transform(parser, trees, registered, uniformPlan, vulkan, Map.of());
+	}
+
+	public static ShaderResourceLayout transform(ASTParser parser, Map<PatchShaderType, TranslationUnit> trees,
+		Predicate<String> registered, UniformPlan uniformPlan, boolean vulkan, Map<String, Integer> storageImages) {
 		var frameLayout = uniformPlan == null ? null : uniformPlan.frame();
 		trees.values().stream().filter(Objects::nonNull).forEach(tree -> {
 			resolveDefaults(parser, tree, registered, uniformPlan != null);
@@ -367,9 +372,11 @@ public class VulkanResourceTransformer {
 		}
 
 		for (Resource resource : resources.values()) {
-			boolean drawResource = vulkan && (resource.kind == Kind.UNIFORM_BUFFER || resource.kind == Kind.IMAGE);
+			Integer storageImage = resource.kind == Kind.IMAGE ? storageImages.get(resource.name) : null;
+			boolean drawResource = vulkan && (resource.kind == Kind.UNIFORM_BUFFER || resource.kind == Kind.IMAGE && storageImage == null);
 			int assignedSet = drawResource ? SamplerHeapLayout.DRAW_DESCRIPTOR_SET : 0;
-			int assignedBinding = binding++ + (drawResource ? VulkanHeapLayout.DRAW_BUFFER_BINDING : 0);
+			int assignedBinding = storageImage == null ? binding + (drawResource ? VulkanHeapLayout.DRAW_BUFFER_BINDING : 0) : storageImage;
+			binding++;
 
 			for (var qualifier : resource.qualifiers) {
 				qualifier.getRoot().indexBuildSession(() -> {

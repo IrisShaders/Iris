@@ -40,7 +40,7 @@ public class MixinTheEndPortalRenderer {
 	@Final
 	private static Map<Direction, List<Vector3fc>> FACES;
 
-	@WrapOperation(method = "submitCube*", at = @At(value = "INVOKE", target = "submitCustomGeometry"))
+	@WrapOperation(method = "submitCube*", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SubmitNodeCollector;submitCustomGeometry(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/rendertype/RenderType;Lnet/minecraft/client/renderer/SubmitNodeCollector$CustomGeometryRenderer;)V"))
 	private static void iris$submitCube(SubmitNodeCollector submitNodeCollector, PoseStack poseStack, RenderType renderType, SubmitNodeCollector.CustomGeometryRenderer customGeometryRenderer, Operation<Void> original, @Local(argsOnly = true) Collection<Direction> facesToShow) {
 		if (Iris.getCurrentPack().isEmpty() || renderType.isOutline()) {
 			original.call(submitNodeCollector, poseStack, renderType, customGeometryRenderer);

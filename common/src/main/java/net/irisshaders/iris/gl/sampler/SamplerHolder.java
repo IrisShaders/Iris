@@ -48,7 +48,7 @@ public interface SamplerHolder {
 			var view = this.image == null ? this.texture.get() : null;
 
 			if (this.image == null) {
-				if (view == null || view.isClosed() || view.texture().isClosed() || (view.texture()
+				if (view == null || view.isClosed() || (view.texture()
 					.usage() & GpuTexture.USAGE_TEXTURE_BINDING) == 0) {
 					throw new IllegalStateException("missing or closed sampler texture: " + this.key);
 				}

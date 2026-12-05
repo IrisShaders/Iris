@@ -11,6 +11,9 @@ public interface VulkanCommandEncoderAccessor {
 	@Invoker("objectInitCommandBuffer")
 	public VkCommandBuffer iris$objectInitCommandBuffer();
 
+	@Invoker("allocateDescriptorSet")
+	long iris$allocateDescriptorSet(long layout);
+
 	@Accessor("currentSubmitIndex")
 	public long iris$getCurrentSubmitIndex();
 
