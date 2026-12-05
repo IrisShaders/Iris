@@ -13,12 +13,12 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(VulkanBackend.class)
 public class MixinVulkanBackend {
-	@ModifyExpressionValue(method = "createDevice(Lcom/mojang/renderpearl/api/device/GpuDebugOptions;)Lcom/mojang/renderpearl/api/device/GpuDevice;", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/GpuDebugOptions;useLabels()Z"))
+	@ModifyExpressionValue(method = "createDevice(Ljava/lang/String;ILcom/mojang/renderpearl/api/device/GpuDebugOptions;)Lcom/mojang/renderpearl/api/device/GpuDevice;", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/device/GpuDebugOptions;useLabels()Z"))
 	private boolean iris$enableDebugLabels(boolean enabled) {
 		return enabled || Iris.getIrisConfig().areDebugOptionsEnabled();
 	}
 
-	@ModifyExpressionValue(method = "createDevice(Lcom/mojang/renderpearl/api/device/GpuDebugOptions;)Lcom/mojang/renderpearl/api/device/GpuDevice;", at = @At(value = "NEW", target = "(Ljava/lang/String;Ljava/util/Collection;)Lcom/mojang/renderpearl/backend/vulkan/init/FeatureSet;"))
+	@ModifyExpressionValue(method = "createDevice(Ljava/lang/String;ILcom/mojang/renderpearl/api/device/GpuDebugOptions;)Lcom/mojang/renderpearl/api/device/GpuDevice;", at = @At(value = "NEW", target = "(Ljava/lang/String;Ljava/util/Collection;)Lcom/mojang/renderpearl/backend/vulkan/init/FeatureSet;"))
 	private FeatureSet iris$enableShaderFeatures(FeatureSet enabled,
 		@Local VulkanPhysicalDevice physicalDevice) throws BackendCreationException {
 		return enabled.composite(VulkanShaderFeatures.getOptionalFeatures(physicalDevice.vkPhysicalDevice()));

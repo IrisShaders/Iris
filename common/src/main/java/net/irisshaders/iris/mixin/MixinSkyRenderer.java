@@ -61,9 +61,10 @@ public class MixinSkyRenderer {
 		setPhase(WorldRenderingPhase.STARS);
 	}
 
-	@Inject(method = "renderDarkDisc", at = @At(value = "HEAD"))
+	@Inject(method = "renderSkyOccluder", at = @At(value = "HEAD"), cancellable = true)
 	private void iris$setVoidRenderStage(CallbackInfo ci) {
-		setPhase(WorldRenderingPhase.VOID);
+		if (Iris.isPackInUseQuick()) ci.cancel(); // I do not understand what to do here yet
+		//setPhase(WorldRenderingPhase.VOID);
 	}
 
 	@Inject(method = "renderSunMoonAndStars", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;rotateDegrees(Lcom/mojang/math/Axis;F)V", ordinal = 0, shift = At.Shift.AFTER))

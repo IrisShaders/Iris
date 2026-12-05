@@ -21,9 +21,9 @@
     "MixinRenderRegionManager",
     "MixinRenderSectionManager",
     "MixinRenderSectionManagerShadow",
-    "MixinShaderChunkRenderer",
     "MixinSodiumGameOptions",
     "MixinSodiumOptions",
+    "MixinSodiumTerrainPipelines",
     "MixinSodiumWorldRenderer",
     "MixinUniformData"
   ],
