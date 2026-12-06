@@ -61,13 +61,17 @@ public class DHTerrainTransformer {
 					      }
 					}""", """
 					vec4 dh_sampleTexture() {
-						        ivec2 atlasSize = textureSize(dhBlockAtlas, 0);
-				         vec2 tileOrigin = vec2(float(iris_TexId.x % 256u), float(iris_TexId.x / 256u)) * 16.0;
-				         vec2 faceUv = (iris_UsesModelUv != 0u) ? min(iris_ModelUv, vec2(0.999)) : dh_blockFaceUv();
-				         vec2 tileScale = 16.0 / vec2(atlasSize);
-				         vec2 uv = tileOrigin / vec2(atlasSize) + fract(faceUv) * tileScale;
-					          return textureGrad(dhBlockAtlas, uv, dFdx(faceUv) * tileScale, dFdy(faceUv) * tileScale);
-					 }
+					    ivec2 atlasSize = textureSize(dhBlockAtlas, 0);
+					    vec2 tileOrigin = vec2(float(iris_TexId.x % 256u), float(iris_TexId.x / 256u)) * 16.0;
+					    vec2 faceUv = (iris_UsesModelUv != 0u) ? min(iris_ModelUv, vec2(0.999)) : dh_blockFaceUv();
+					    vec2 tileScale = 16.0 / vec2(atlasSize);
+					    vec2 uv = tileOrigin / vec2(atlasSize) + fract(faceUv) * tileScale;
+					    vec4 tile = textureGrad(dhBlockAtlas, uv, dFdx(faceUv) * tileScale, dFdy(faceUv) * tileScale);
+					    if (iris_UsesModelUv != 0u && dh_hasTexture()&& texelFetch(dhBlockAtlas, ivec2(tileOrigin + faceUv * 16.0), 0).a == 0.0) {
+					        discard;
+					    }
+					    return tile;
+					}
 					""");
 		}
 
