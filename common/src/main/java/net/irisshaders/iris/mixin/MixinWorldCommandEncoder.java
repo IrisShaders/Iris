@@ -8,6 +8,7 @@ import com.mojang.renderpearl.backend.api.CommandEncoderBackend;
 import com.mojang.renderpearl.backend.api.RenderPassBackend;
 import com.mojang.renderpearl.frontend.FrontendCommandEncoder;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.compat.customizer.ShaderGuiDiagnostics;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderPass;
 import net.irisshaders.iris.targets.WorldRenderTargets;
@@ -28,6 +29,7 @@ public abstract class MixinWorldCommandEncoder {
 		var pipeline = Iris.getPipelineManager().getPipelineNullable();
 
 		if (!(pipeline instanceof IrisRenderingPipeline iris) || !iris.shouldOverrideShaders() || ImmediateState.bypass || ImmediateState.temporarilyIgnorePass) {
+			ShaderGuiDiagnostics.guiPass(descriptor, "vanilla");
 			return original.call(backend, descriptor);
 		}
 
@@ -35,9 +37,11 @@ public abstract class MixinWorldCommandEncoder {
 
 		if (descriptor.colorAttachments().isEmpty() || descriptor.colorAttachments().getFirst() == null || descriptor.colorAttachments()
 			.getFirst().textureView().texture() != main.getColorTexture()) {
+			ShaderGuiDiagnostics.guiPass(descriptor, "vanilla-offscreen");
 			return original.call(backend, descriptor);
 		}
 
+		ShaderGuiDiagnostics.guiPass(descriptor, "iris-world");
 		var phase = iris.getWorldTargetPhase();
 		var framebuffer = iris.getWorldTargets().getFramebuffer(phase);
 		var colors = framebuffer.getColorViews();
