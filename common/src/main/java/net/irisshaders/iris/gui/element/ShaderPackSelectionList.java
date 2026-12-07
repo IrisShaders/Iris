@@ -7,7 +7,6 @@ import net.irisshaders.iris.gui.screen.ShaderPackScreen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ComponentPath;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.navigation.FocusNavigationEvent;
@@ -449,7 +448,6 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 			int entryHeight = getContentHeight();
 
 			this.bounds = new ScreenRectangle(x, y, entryWidth, entryHeight);
-			Font font = Minecraft.getInstance().font;
 			int color = 0xFFFFFFFF;
 			String name = packName;
 
@@ -459,10 +457,6 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 			}
 
 			boolean shadersEnabled = list.getTopButtonRow().shadersEnabled;
-
-			if (font.width(Component.literal(name).withStyle(ChatFormatting.BOLD)) > this.list.getRowWidth() - 3) {
-				name = font.plainSubstrByWidth(name, this.list.getRowWidth() - 8) + "...";
-			}
 
 			MutableComponent text = Component.literal(name);
 
@@ -478,7 +472,11 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 				color = 0xFFA2A2A2;
 			}
 
-			guiGraphics.centeredText(font, text, (x + entryWidth / 2) - 2, y + (entryHeight - 11) / 2, color);
+			int centerX = (x + entryWidth / 2) - 2;
+			int textY = y + (entryHeight - 11) / 2;
+			int maxHalfWidth = list.getRowWidth() / 2 - 4;
+
+			guiGraphics.textRenderer().acceptScrolling(text.withColor(color), centerX, centerX - maxHalfWidth, centerX + maxHalfWidth, textY - 3, textY + 10);
 		}
 
 		@Override
