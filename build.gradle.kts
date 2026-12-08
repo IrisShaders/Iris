@@ -4,13 +4,13 @@ plugins {
     id("net.fabricmc.fabric-loom") version("1.19.7") apply(false)
 }
 
-val MINECRAFT_VERSION by extra { "26.4-rc-1" }
+val MINECRAFT_VERSION by extra { "26.4" }
 val NEOFORGE_VERSION by extra { "26.3.0.115" }
 val FABRIC_LOADER_VERSION by extra { "0.20.1" }
-val FABRIC_API_VERSION by extra { "0.168.1+26.4" }
+val FABRIC_API_VERSION by extra { "0.169.2+26.4" }
 
-val SODIUM_DEPENDENCY_FABRIC by extra { files(rootDir.resolve("custom_sodium").resolve("sodium-fabric-0.9.3-SNAPSHOT+mc26.4r1-local.jar")) }
-val SODIUM_DEPENDENCY_NEO by extra { files(rootDir.resolve("custom_sodium").resolve("sodium-fabric-0.9.3-SNAPSHOT+mc26.4r1-local.jar")) }
+val SODIUM_DEPENDENCY_FABRIC by extra { "net.caffeinemc:sodium-fabric:0.9.4+mc26.4" }
+val SODIUM_DEPENDENCY_NEO by extra { "net.caffeinemc:sodium-neoforge-mod:0.9.4+mc26.4" }
 
 // This value can be set to null to disable Parchment.
 // TODO: Re-add Parchment

@@ -27,6 +27,8 @@ import net.irisshaders.iris.pipeline.WorldRenderingPhase;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.uniforms.IrisTimeUniforms;
+import net.irisshaders.iris.uniforms.SystemTimeUniforms;
+import net.irisshaders.iris.vulkan.IrisVKProtection;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPassLayouts;
@@ -215,6 +217,7 @@ public abstract class MixinLevelRenderer {
 
 		IrisRenderSystem.restoreCullingState();
 
+		if (SystemTimeUniforms.COUNTER.getAsInt() == 3) IrisVKProtection.weAreSafeNow();
 	}
 
 	// Do this before main pass submission so shadow maps are ready before terrain draws.

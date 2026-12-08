@@ -12,33 +12,34 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import org.jetbrains.annotations.Nullable;
 
 public class IrisDebugEntry implements DebugScreenEntry {
-	private static final DebugGroup GROUP = DebugGroup.Builder.titleless().build();
+	private static final DebugGroup GROUP = DebugGroup.Builder.titled("Iris").build();
+	public static final DebugGroup GROUP_SHADOW = DebugGroup.Builder.titled("Shadows").build();
 
 	@Override
 	public void display(DebugScreenDisplayer debugScreenDisplayer, @Nullable Level level, @Nullable LevelChunk levelChunk,
 		@Nullable LevelChunk levelChunk2) {
-		debugScreenDisplayer.addToGroup(GROUP,
-			"[" + Iris.MODNAME + "] Version: " + Iris.getFormattedVersion());
+		debugScreenDisplayer.addFactToGroup(GROUP,
+			"Version", f -> f.text(Iris.getFormattedVersion()));
 
 		if (Iris.getIrisConfig().areShadersEnabled()) {
-			debugScreenDisplayer.addToGroup(GROUP,
-				"[" + Iris.MODNAME + "] Shaderpack: " + Iris.getCurrentPackName() + (Iris.isFallback() ? " (fallback)" : ""));
-			Iris.getCurrentPack().ifPresent(pack -> debugScreenDisplayer.addToGroup(GROUP,
-				"[" + Iris.MODNAME + "] " + pack.getProfileInfo()));
-			debugScreenDisplayer.addToGroup(GROUP,
-				"[" + Iris.MODNAME + "] Color space: " + IrisVideoSettings.colorSpace.name());
+			debugScreenDisplayer.addFactToGroup(GROUP,
+				"Shader Pack", fact -> fact.text(Iris.getCurrentPackName() + (Iris.isFallback() ? " (fallback)" : "")));
+			Iris.getCurrentPack().ifPresent(pack -> debugScreenDisplayer.addFactToGroup(GROUP,
+				"Profile", f -> f.text(pack.getProfileInfo())));
+			debugScreenDisplayer.addFactToGroup(GROUP,
+				"Color Space", f -> f.text(IrisVideoSettings.colorSpace.name()));
 			boolean wasRenderingShadows = ShadowRenderer.ACTIVE;
 			ShadowRenderer.ACTIVE = true;
 			try {
 				if (level != null) {
 					SodiumWorldRenderer.instance().getChunksDebugString((name, fact) ->
-						debugScreenDisplayer.addFactToGroup(GROUP, "[" + Iris.MODNAME + "] Shadows " + name, fact));
+						debugScreenDisplayer.addFactToGroup(GROUP_SHADOW, name, fact));
 				}
 			} finally {
 				ShadowRenderer.ACTIVE = wasRenderingShadows;
 			}
 		} else {
-			debugScreenDisplayer.addToGroup(GROUP, "[" + Iris.MODNAME + "] Shaders are disabled");
+			debugScreenDisplayer.addToGroup(GROUP, "Shaders are disabled");
 		}
 
 		//messages.add(3, "Direct Buffers: +" + iris$humanReadableByteCountBin(iris$directPool.getMemoryUsed()));

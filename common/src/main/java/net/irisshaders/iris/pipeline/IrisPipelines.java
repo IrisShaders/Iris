@@ -142,7 +142,6 @@ public class IrisPipelines {
 		assignToShadow(entityPipeline(EntityRenderPipelineVariant.BREEZE_WIND), p -> ShaderKey.SHADOW_ENTITIES_CUTOUT);
 		assignToShadow(entityPipeline(EntityRenderPipelineVariant.EYES), p -> ShaderKey.SHADOW_ENTITIES_CUTOUT);
 		assignToShadow(entityPipeline(EntityRenderPipelineVariant.BANNER_PATTERN), p -> ShaderKey.SHADOW_ENTITIES_CUTOUT);
-		assignToShadow(entityPipeline(EntityRenderPipelineVariant.WOLF_ARMOR_CRACKS), p -> ShaderKey.SHADOW_ENTITIES_CUTOUT);
 
 		assignToShadow(entityPipeline(EntityRenderPipelineVariant.ENERGY_SWIRL), p -> ShaderKey.SHADOW_ENTITIES_CUTOUT);
 		assignToShadow(RenderPipelines.GLINT, p -> ShaderKey.SHADOW_ENTITIES_CUTOUT);

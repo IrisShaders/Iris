@@ -17,6 +17,7 @@ import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.compat.dh.DHCompat;
 import net.irisshaders.iris.gl.GLDebug;
 import net.irisshaders.iris.gl.IrisRenderSystem;
+import net.irisshaders.iris.gui.debug.IrisDebugEntry;
 import net.irisshaders.iris.gui.option.IrisVideoSettings;
 import net.irisshaders.iris.mixin.LevelRendererAccessor;
 import net.irisshaders.iris.mixinterface.ShadowRenderListAccess;
@@ -82,7 +83,7 @@ import java.util.OptionalDouble;
 import java.util.StringJoiner;
 
 public class ShadowRenderer {
-	public static final DebugGroup DEBUG_GROUP = DebugGroup.Builder.titleless().build();
+	public static final DebugGroup DEBUG_GROUP = DebugGroup.Builder.titled("Shadow Debug").build();
 	public static int RESOLUTION;
 	public static boolean ACTIVE = false;
 	public static List<BlockEntity> visibleBlockEntities;
@@ -783,21 +784,21 @@ public class ShadowRenderer {
 			return;
 		}
 
+		messages.addFactToGroup(IrisDebugEntry.GROUP_SHADOW, "Rendered Entities", f -> f.value(renderedShadowEntities));
+		messages.addFactToGroup(IrisDebugEntry.GROUP_SHADOW, "Rendered Block Entities", f -> f.value(renderedShadowBlockEntities));
 		if (Iris.getIrisConfig().areDebugOptionsEnabled()) {
-			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Maps: " + debugStringOverall);
-			messages.addToGroup(DEBUG_GROUP,
-				"[" + Iris.MODNAME + "] Shadow Distance Terrain: " + terrainFrustumHolder.getDistanceInfo() + " Entity: " + entityFrustumHolder.getDistanceInfo());
-			messages.addToGroup(DEBUG_GROUP,
-				"[" + Iris.MODNAME + "] Shadow Culling Terrain: " + terrainFrustumHolder.getCullingInfo() + " Entity: " + entityFrustumHolder.getCullingInfo());
-			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Projection: " + getProjectionInfo());
-			messages.addToGroup(DEBUG_GROUP,
-				"[" + Iris.MODNAME + "] Shadow Terrain: " + debugStringTerrain + (shouldRenderTerrain ? "" : " (no terrain) ") + (shouldRenderTranslucent ? "" : "(no translucent)"));
-			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Entities: " + getEntitiesDebugString());
-			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Block Entities: " + getBlockEntitiesDebugString());
+			//messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Maps: " + debugStringOverall);
+			//messages.addToGroup(DEBUG_GROUP,
+			//	"[" + Iris.MODNAME + "] Shadow Distance Terrain: " + terrainFrustumHolder.getDistanceInfo() + " Entity: " + entityFrustumHolder.getDistanceInfo());
+			//messages.addToGroup(DEBUG_GROUP,
+			//	"[" + Iris.MODNAME + "] Shadow Culling Terrain: " + terrainFrustumHolder.getCullingInfo() + " Entity: " + entityFrustumHolder.getCullingInfo());
+			//messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Projection: " + getProjectionInfo());
+			//messages.addToGroup(DEBUG_GROUP,
+			//	"[" + Iris.MODNAME + "] Shadow Terrain: " + debugStringTerrain + (shouldRenderTerrain ? "" : " (no terrain) ") + (shouldRenderTranslucent ? "" : "(no translucent)"));
+			//messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Entities: " + getEntitiesDebugString());
+			//messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow Block Entities: " + getBlockEntitiesDebugString());
 		} else {
-			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] Shadow info: " + debugStringTerrain);
-			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] E: " + renderedShadowEntities);
-			messages.addToGroup(DEBUG_GROUP, "[" + Iris.MODNAME + "] BE: " + renderedShadowBlockEntities);
+			//messages.addToGroup(IrisDebugEntry.GROUP_SHADOW, "Shadow info: " + debugStringTerrain);
 		}
 	}
 
