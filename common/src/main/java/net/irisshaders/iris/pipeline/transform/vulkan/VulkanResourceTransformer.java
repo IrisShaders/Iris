@@ -38,6 +38,7 @@ import net.irisshaders.iris.pipeline.transform.UniformPlan;
 import net.irisshaders.iris.pipeline.transform.VulkanPushConstants;
 import net.irisshaders.iris.samplers.SamplerHeapLayout;
 import net.irisshaders.iris.samplers.VulkanHeapLayout;
+import org.lwjgl.opengl.GL31C;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -172,13 +173,14 @@ public class VulkanResourceTransformer {
 	public static ShaderResourceLayout transform(ASTParser parser, Map<PatchShaderType, TranslationUnit> trees,
 		Predicate<String> registered, UniformPlan uniformPlan, boolean vulkan, Map<String, Integer> storageImages) {
 		var frameLayout = uniformPlan == null ? null : uniformPlan.frame();
+		boolean frameBlock = frameLayout != null && (vulkan || (frameLayout.uniformBufferSize() > 0
+			&& frameLayout.uniformBufferSize() <= GL31C.glGetInteger(GL31C.GL_MAX_UNIFORM_BLOCK_SIZE)));
 		trees.values().stream().filter(Objects::nonNull).forEach(tree -> {
 			resolveDefaults(parser, tree, registered, uniformPlan != null);
 		});
 
 		Map<String, Std140Type> types = new TreeMap<>();
 		Map<String, Resource> resources = new TreeMap<>();
-		List<DeclarationExternalDeclaration> looseUniforms = new ArrayList<>();
 		Map<TranslationUnit, Set<String>> stageUniforms = new IdentityHashMap<>();
 
 		for (var entry : trees.entrySet()) {
@@ -249,9 +251,14 @@ public class VulkanResourceTransformer {
 								if (previous != null && !previous.equals(uniformType)) {
 									throw new IllegalArgumentException("conflicting uniform types across stages: " + name);
 								}
+								if (vulkan || (frameBlock && uniformPlan.isFrame(name))) {
+									member.detachAndDelete();
+								}
 							}
 
-							looseUniforms.add(declaration);
+							if (variables.getMembers().isEmpty()) {
+								declaration.detachAndDelete();
+							}
 						} else {
 							throw new IllegalArgumentException(
 								"struct uniforms require Vulkan lowering: " + ASTPrinter.print(PrintType.COMPACT, declaration));
@@ -347,7 +354,7 @@ public class VulkanResourceTransformer {
 
 		List<Descriptor> descriptors = new ArrayList<>();
 
-		if (vulkan && frameLayout != null) {
+		if (frameBlock) {
 			descriptors.addAll(frameLayout.descriptors());
 		}
 
@@ -402,7 +409,10 @@ public class VulkanResourceTransformer {
 			}
 
 			tree.getRoot().indexBuildSession(() -> {
-				for (String name : vulkan ? stageUniforms.getOrDefault(tree, Set.of()) : Set.<String>of()) {
+				for (String name : stageUniforms.getOrDefault(tree, Set.of())) {
+					if (!vulkan && (!frameBlock || !frameTypes.containsKey(name))) {
+						continue;
+					}
 					var references = tree.getRoot().identifierIndex.get(name).stream()
 						.filter(id -> id.getParent() instanceof ReferenceExpression).map(id -> (ReferenceExpression) id.getParent())
 						.toList();
@@ -421,22 +431,16 @@ public class VulkanResourceTransformer {
 					}
 				}
 
-				for (var declaration : looseUniforms) {
-					if (vulkan && declaration.getRoot() == tree.getRoot()) {
-						declaration.detachAndDelete();
-					}
-				}
-
 				if (vulkan && !uniforms.isEmpty()) {
 					tree.parseAndInjectNode(parser, ASTInjectionPoint.BEFORE_DECLARATIONS,
 						"layout(std140, column_major, set = " + SamplerHeapLayout.DRAW_DESCRIPTOR_SET + ", binding = "
 							+ VulkanHeapLayout.DRAW_BUFFER_BINDING + ") uniform " + ShaderResourceLayout.UNIFORM_BLOCK + " {" + body + "} " + uniformInstance + ";");
 				}
 
-				if (vulkan && frameLayout != null) {
+				if (frameBlock) {
+					String bindingLayout = vulkan ? ", set = " + VulkanHeapLayout.DESCRIPTOR_SET + ", binding = " + VulkanHeapLayout.FRAME_UNIFORMS_BINDING : "";
 					tree.parseAndInjectNode(parser, ASTInjectionPoint.BEFORE_DECLARATIONS,
-						"layout(std140, column_major, set = " + VulkanHeapLayout.DESCRIPTOR_SET + ", binding = "
-							+ VulkanHeapLayout.FRAME_UNIFORMS_BINDING + ") uniform " + ShaderResourceLayout.FRAME_BLOCK + " {" + frameBody + "} " + frameInstance + ";");
+						"layout(std140, column_major" + bindingLayout + ") uniform " + ShaderResourceLayout.FRAME_BLOCK + " {" + frameBody + "} " + frameInstance + ";");
 				}
 
 				Version minimumVersion = vulkan ? Version.GLSL45 : Version.GLSL33;

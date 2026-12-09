@@ -478,8 +478,8 @@ public class ShadowRenderer {
 					sections.renderGroup(ChunkSectionLayerGroup.OPAQUE, renderPass, theSampler, atlas, null, false, false);
 				}
 				pipeline.setPhase(WorldRenderingPhase.NONE);
-
 			}
+
 			if (!ShadowRenderCallbacks.isEmpty()) {
 				profiler.popPush("iris_shadow_callbacks");
 				pipeline.setPhase(WorldRenderingPhase.TERRAIN_CUTOUT);

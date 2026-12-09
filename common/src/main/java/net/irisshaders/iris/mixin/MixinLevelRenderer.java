@@ -10,6 +10,7 @@ import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.caffeinemc.mods.sodium.client.util.GameRendererStorage;
@@ -36,6 +37,7 @@ import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
@@ -43,9 +45,12 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.renderer.state.level.SkyRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.profiling.Profiler;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
+import org.jspecify.annotations.Nullable;
 import org.lwjgl.opengl.GL43C;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
@@ -87,6 +92,12 @@ public abstract class MixinLevelRenderer {
 	@Shadow
 	@Final
 	private CloudRenderer cloudRenderer;
+
+	@Shadow
+	protected abstract boolean shouldRenderSky();
+
+	@Shadow
+	private @Nullable SkyRenderer skyRenderer;
 	@Unique
 	private boolean warned;
 	@Unique
@@ -105,6 +116,44 @@ public abstract class MixinLevelRenderer {
 	@Inject(method = {MojLambdas.RENDER_SKY, NeoLambdas.NEO_RENDER_SKY}, require = 1, at = @At(value = "RETURN"))
 	private static void iris$endSky(CallbackInfo ci) {
 		Iris.getPipelineManager().getPipeline().ifPresent(p -> p.setPhase(WorldRenderingPhase.NONE));
+	}
+
+	@Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/pipeline/RenderPassLayout;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/renderpearl/api/commands/RenderPass;"))
+	private void iris$drawDHSolid(GpuBufferSlice fogBuffer, FeatureRenderDispatcher.PreparedFrame featureFrame,
+		boolean useImprovedTransparency, ChunkSectionsToRender chunkSectionsToRender, boolean hasAlwaysOnTopGizmos,
+		boolean consistentDepthRequired, CallbackInfo ci) {
+		boolean shouldRenderSky = this.shouldRenderSky();
+		boolean shouldRenderSkyInMainPass = !this.optionsRenderState.improvedFog && shouldRenderSky;
+		GpuSampler nearestSampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+		Vector4f fogColor = this.levelRenderState.cameraRenderState.fogData.color;
+
+		if (Iris.isPackInUseQuick() && DHCompat.hasRenderingEnabled()) {
+			try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "DH Solid + Sky", RenderPassLayouts.COLOR_DEPTH, this.targets.main.get().getColorTextureView(),
+				Optional.of(fogColor), this.targets.main.get().getDepthTextureView(), OptionalDouble.of(0.0f)
+			)) {
+			if (shouldRenderSkyInMainPass) {
+					RenderSystem.bindDefaultUniforms(renderPass);
+					renderPass.setUniform("WaterMaskSampler", this.targets.waterMask.get().getColorTextureView(), nearestSampler);
+					if (shouldRenderSkyInMainPass) {
+						this.skyRenderer.render(this.levelRenderState.skyRenderState, renderPass, fogColor);
+					}
+				}
+			}
+
+			DHCompat.renderLodPass(false);
+		}
+	}
+
+	@ModifyArg(method = "lambda$addMainPass$0", index = 5, at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;createRenderPass(Ljava/util/function/Supplier;Lcom/mojang/renderpearl/api/pipeline/RenderPassLayout;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/Optional;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Ljava/util/OptionalDouble;)Lcom/mojang/renderpearl/api/commands/RenderPass;"))
+	private OptionalDouble iris$removeDepth(OptionalDouble clearDepth) {
+		if (Iris.isPackInUseQuick() && DHCompat.hasRenderingEnabled()) return OptionalDouble.empty();
+		return clearDepth;
+	}
+
+	@WrapWithCondition(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;render(Lnet/minecraft/client/renderer/state/level/SkyRenderState;Lcom/mojang/renderpearl/api/commands/RenderPass;Lorg/joml/Vector4f;)V"))
+	private boolean iris$skipSkyWithDH(SkyRenderer instance, SkyRenderState state, RenderPass renderPass, Vector4f fogColor) {
+		if (DHCompat.hasRenderingEnabled() && Iris.isPackInUseQuick()) return false;
+		return true;
 	}
 
 	// Begin shader rendering after buffers have been cleared.
@@ -235,11 +284,6 @@ public abstract class MixinLevelRenderer {
 	//@ModifyVariable(method = "renderSky", at = @At(value = "HEAD"), index = 5, argsOnly = true)
 	private boolean iris$alwaysRenderSky(boolean value) {
 		return false;
-	}
-
-	@Inject(method = "prepareTranslucents", at = @At("RETURN"))
-	private void iris$renderDhSolid(CallbackInfo ci) {
-		DHCompat.renderLodPass(false);
 	}
 
 	@Inject(method = "executeOutline", at = @At("HEAD"))

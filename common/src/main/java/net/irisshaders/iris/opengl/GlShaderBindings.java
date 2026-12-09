@@ -24,6 +24,8 @@ import org.lwjgl.opengl.GL32C;
 import org.lwjgl.opengl.GL40C;
 import org.lwjgl.opengl.GL43C;
 
+import java.util.List;
+
 public class GlShaderBindings implements AutoCloseable {
 	public final int program;
 	public final PatchedShader source;
@@ -162,7 +164,9 @@ public class GlShaderBindings implements AutoCloseable {
 		buffers.putAll(uniforms.uniformBuffers());
 
 		var frame = uniforms.frameUniforms();
-		if (frame != null && (this.frameUniforms != frame || this.frameRevision != frame.revision())) {
+		if (frame != null && this.bindings.containsKey(ShaderResourceLayout.FRAME_BLOCK)) {
+			buffers.put(ShaderResourceLayout.FRAME_BLOCK, List.of(frame.snapshot()));
+		} else if (frame != null && (this.frameUniforms != frame || this.frameRevision != frame.revision())) {
 			// Program-local values override the same names in the shared frame layout.
 			this.looseUniforms.upload(frame.getLayout().uniforms(), frame.data(), this.source.layout().uniforms().keySet());
 			this.frameUniforms = frame;
