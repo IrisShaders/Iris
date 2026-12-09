@@ -27,6 +27,7 @@ accessible method net/minecraft/client/renderer/texture/TextureAtlasSprite isAni
 accessible class com/mojang/renderpearl/backend/opengl/GlDevice
 accessible class com/mojang/renderpearl/backend/opengl/GlSampler
 accessible class com/mojang/renderpearl/backend/opengl/GlCommandEncoder
+accessible class com/mojang/renderpearl/backend/opengl/GlBuffer
 accessible field com/mojang/renderpearl/backend/opengl/GlBuffer handle I
 accessible field net/minecraft/client/renderer/blockentity/state/BlockEntityRenderState blockState Lnet/minecraft/world/level/block/state/BlockState;
 extendable class com/mojang/renderpearl/backend/opengl/GlRenderPipeline

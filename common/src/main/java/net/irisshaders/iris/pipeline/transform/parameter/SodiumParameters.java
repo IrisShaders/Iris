@@ -16,13 +16,15 @@ public class SodiumParameters extends Parameters {
 	// (See use of setAlphaFor in TransformPatcher)
 	public final AlphaTest alpha;
 	public final boolean shadow;
+	public final boolean translucent;
 
 	public SodiumParameters(Patch patch, Object2ObjectMap<Tri<String, TextureType, TextureStage>, String> textureMap,
-		Set<String> textureOverrides, AlphaTest alpha, boolean shadow) {
+		Set<String> textureOverrides, AlphaTest alpha, boolean shadow, boolean translucent) {
 		super(patch, textureMap, textureOverrides);
 
 		this.alpha = alpha;
 		this.shadow = shadow;
+		this.translucent = translucent;
 	}
 
 	@Override
@@ -42,6 +44,7 @@ public class SodiumParameters extends Parameters {
 		int result = super.hashCode();
 		result = prime * result + ((alpha == null) ? 0 : alpha.hashCode());
 		result = prime * result + (shadow ? 1231 : 1237);
+		result = prime * result + (translucent ? 1231 : 1237);
 		return result;
 	}
 
@@ -61,6 +64,7 @@ public class SodiumParameters extends Parameters {
 		} else if (!alpha.equals(other.alpha)) {
 			return false;
 		}
+		if (translucent != other.translucent) return false;
 		return shadow == other.shadow;
 	}
 }

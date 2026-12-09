@@ -94,6 +94,7 @@
     "MixinVulkanDebug",
     "MixinVulkanDevice",
     "MixinVulkanFeatureSets",
+    "MixinVulkanInstance",
     "MixinVulkanQueryPool",
     "MixinVulkanRenderPipeline",
     "MixinVulkanStorageImages",

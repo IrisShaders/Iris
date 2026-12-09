@@ -38,6 +38,7 @@ import net.irisshaders.iris.gl.shader.ShaderType;
 import net.irisshaders.iris.pipeline.GraphicsBackend;
 import net.irisshaders.iris.pipeline.transform.Glsl;
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
+import net.irisshaders.iris.pipeline.transform.parameter.GeometryInfoParameters;
 import net.irisshaders.iris.pipeline.transform.parameter.Parameters;
 import net.irisshaders.iris.pipeline.transform.parameter.SodiumParameters;
 import net.irisshaders.iris.pipeline.transform.parameter.TextureStageParameters;
@@ -114,6 +115,11 @@ public class CommonTransformer {
 		}
 		DepthTransformer.transform(t, tree, root, parameters.type, isShadowPass(parameters, parameters.name),
 			RenderSystem.getDevice().getDeviceInfo().isZZeroToOne(), textureOverrides);
+
+		if (parameters instanceof SodiumParameters sodium && sodium.translucent && !sodium.shadow && parameters.type == PatchShaderType.FRAGMENT) {
+			tree.parseAndInjectNode(t, ASTInjectionPoint.BEFORE_FUNCTIONS, "uniform sampler2D waterMaskSampler;");
+			tree.prependMainFunctionBody(t, "if (gl_FragCoord.z <= texelFetch(waterMaskSampler, ivec2(gl_FragCoord.xy), 0).r) discard;");
+		}
 	}
 
 	public static void transformDepthPosition(ASTParser t, Map<PatchShaderType, TranslationUnit> trees, Parameters parameters) {

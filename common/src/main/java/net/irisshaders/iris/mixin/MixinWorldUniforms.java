@@ -13,9 +13,11 @@ import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.backend.IrisRenderPass;
 import net.irisshaders.iris.backend.WorldPassCommands;
+import net.irisshaders.iris.mixinterface.FrontendRenderPipelineAccess;
 import net.irisshaders.iris.mixinterface.RenderPassInterface;
 import net.irisshaders.iris.pipeline.IrisRenderPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderPass;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -62,6 +64,9 @@ public abstract class MixinWorldUniforms implements RenderPassInterface {
 		if (this.backend instanceof WorldRenderPass pass && pipeline instanceof FrontendRenderPipeline frontend) {
 			var resolved = pass.overridePipeline(frontend);
 			if (resolved == null) {
+				var backend = frontend.backendRenderPipeline();
+				var source = backend instanceof IrisRenderPipeline override ? override.source()
+					: ((FrontendRenderPipelineAccess) (Object) pipeline).iris$getSource();
 				this.iris$skipDraw = true;
 				if (iris$unmappedPipelines.add(pass.getPhase() + "/" + frontend.name())) {
 					Iris.logger.warn("Skipping {} draw: no Iris shader mapping for pipeline {}", pass.getPhase(), frontend.name());

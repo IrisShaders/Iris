@@ -11,6 +11,7 @@ import net.irisshaders.iris.compat.dh.DHCompat;
 import net.irisshaders.iris.gl.sampler.GlSampler;
 import net.irisshaders.iris.gl.sampler.SamplerHolder;
 import net.irisshaders.iris.gl.texture.TextureAccess;
+import net.irisshaders.iris.mixin.LevelRendererAccessor;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.pipeline.programs.IrisBindings;
@@ -21,6 +22,7 @@ import net.irisshaders.iris.shadows.ShadowRenderTargets;
 import net.irisshaders.iris.targets.CustomImage;
 import net.irisshaders.iris.targets.RenderTargetMipmapState;
 import net.irisshaders.iris.targets.RenderTargets;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureHandle;
 
 import java.util.List;
@@ -178,6 +180,15 @@ public class IrisSamplers {
 
 	public static void addLevelSamplers(SamplerHolder samplers, WorldRenderingPipeline pipeline, TextureHandle whitePixel,
 		boolean hasTexture, boolean hasLightmap, boolean hasOverlay) {
+		samplers.addTextureSampler(new SamplerHolder.TextureBinding("waterMaskSampler", () -> {
+			if (Minecraft.getInstance().levelRenderer == null) return whitePixel.textureView();
+			try {
+				return ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).getTargets().waterMask.get().getColorTextureView();
+			} catch (Exception e) {
+				return whitePixel.textureView();
+			}
+		}, () -> GlSampler.NEAREST, () -> RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)), false, "waterMaskSampler");
+
 		if (hasTexture) {
 			samplers.addExternalSampler(ALBEDO_TEXTURE_UNIT, "tex", "texture", "gtexture", "u_MainSampler", "Sampler0");
 		} else {

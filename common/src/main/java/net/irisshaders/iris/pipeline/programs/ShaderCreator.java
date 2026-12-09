@@ -45,7 +45,7 @@ public class ShaderCreator {
 			transformed = TransformPatcher.patchSodium(name, source.getVertexSource().orElseThrow(RuntimeException::new),
 				source.getGeometrySource().orElse(null), source.getTessControlSource().orElse(null),
 				source.getTessEvalSource().orElse(null), source.getFragmentSource().orElseThrow(RuntimeException::new), alpha,
-				pipeline.getTextureMap(), pipeline.getTextureOverrides(TextureStage.GBUFFERS_AND_SHADOW), false);
+				pipeline.getTextureMap(), pipeline.getTextureOverrides(TextureStage.GBUFFERS_AND_SHADOW), false, shaderKey == ShaderKey.SODIUM_TERRAIN_TRANSLUCENT);
 		} else {
 			transformed = TransformPatcher.patchVanilla(name, source.getVertexSource().orElseThrow(RuntimeException::new),
 				source.getGeometrySource().orElse(null), source.getTessControlSource().orElse(null),
@@ -117,7 +117,7 @@ public class ShaderCreator {
 		ShaderAttributeInputs inputs = new ShaderAttributeInputs(vertexFormat, false, false, false, false, false);
 		Map<PatchShaderType, String> transformed = TransformPatcher.patchSodium(name, ShaderSynthesizer.sodiumVsh(), null, null, null,
 			ShaderSynthesizer.sodiumFsh(shadow), alpha, parent.getTextureMap(),
-			parent.getTextureOverrides(TextureStage.GBUFFERS_AND_SHADOW), shadow);
+			parent.getTextureOverrides(TextureStage.GBUFFERS_AND_SHADOW), shadow, shaderKey == ShaderKey.SODIUM_TERRAIN_TRANSLUCENT);
 
 		return new ShaderSupplier(shaderKey,
 			() -> new ExtendedShader(parent, name, transformed, null, new int[]{0}, blendModeOverride, alpha, inputs, vertexFormat,
@@ -140,7 +140,7 @@ public class ShaderCreator {
 			transformed = TransformPatcher.patchSodium(name, source.getVertexSource().orElseThrow(RuntimeException::new),
 				source.getGeometrySource().orElse(null), source.getTessControlSource().orElse(null),
 				source.getTessEvalSource().orElse(null), source.getFragmentSource().orElseThrow(RuntimeException::new), alpha,
-				pipeline.getTextureMap(), pipeline.getTextureOverrides(TextureStage.GBUFFERS_AND_SHADOW), true);
+				pipeline.getTextureMap(), pipeline.getTextureOverrides(TextureStage.GBUFFERS_AND_SHADOW), true, false);
 		} else {
 			transformed = TransformPatcher.patchVanilla(name, source.getVertexSource().orElseThrow(RuntimeException::new),
 				source.getGeometrySource().orElse(null), source.getTessControlSource().orElse(null),

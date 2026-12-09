@@ -84,7 +84,6 @@ public class IrisPipelines {
 		assignToMain(RenderPipelines.sky(new SkyParameters(SkyElement.CELESTIAL)), p -> ShaderKey.SKY_TEXTURED);
 		assignToMain(RenderPipelines.particle(new ParticleParameters(ParticleRenderPipelineVariant.OPAQUE, null)), p -> ShaderKey.PARTICLES);
 		assignToMain(RenderPipelines.particle(new ParticleParameters(ParticleRenderPipelineVariant.TRANSLUCENT, null)), p -> ShaderKey.PARTICLES_TRANS);
-		assignToMain(RenderPipelines.WATER_MASK, p -> ShaderKey.BASIC);
 		assignToMain(RenderPipelines.GLINT, p -> ShaderKey.GLINT);
 		assignToMain(entityPipeline(EntityRenderPipelineVariant.ARMOR_CUTOUT_NO_CULL), p -> getCutout(p), ShaderKey.BLOCK_ENTITY_DIFFUSE, ShaderKey.HAND_CUTOUT_DIFFUSE, ShaderKey.HAND_WATER_DIFFUSE);
 		assignGlint(entityPipeline(EntityRenderPipelineVariant.ARMOR_CUTOUT_NO_CULL_GLINT), ShaderKey.ENTITIES_CUTOUT_GLINT_ARMOR);
@@ -160,7 +159,6 @@ public class IrisPipelines {
 		assignToShadow(RenderPipelines.text(new TextParameters(TextRenderPipelineVariant.WORLD_GRAYSCALE_SEE_THROUGH, null)), p -> ShaderKey.SHADOW_TEXT_INTENSITY);
 		assignToShadow(RenderPipelines.text(new TextParameters(TextRenderPipelineVariant.WORLD_GRAYSCALE, null)), p -> ShaderKey.SHADOW_TEXT_INTENSITY);
 		assignToShadow(RenderPipelines.text(new TextParameters(TextRenderPipelineVariant.WORLD_GRAYSCALE_POLYGON_OFFSET, null)), p -> ShaderKey.SHADOW_TEXT_INTENSITY);
-		assignToShadow(RenderPipelines.WATER_MASK, p -> ShaderKey.SHADOW_BASIC);
 		assignToShadow(RenderPipelines.beaconBeam(new BeaconBeamParameters(false, null)), p -> ShaderKey.SHADOW_BEACON_BEAM);
 		assignToShadow(RenderPipelines.beaconBeam(new BeaconBeamParameters(true, null)), p -> ShaderKey.SHADOW_BEACON_BEAM);
 		assignToShadow(RenderPipelines.endPortal(new EndPortalParameters(false, false)), p -> ShaderKey.SHADOW_BLOCK);
