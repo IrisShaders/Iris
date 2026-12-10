@@ -198,6 +198,16 @@ public class CustomUniforms implements FunctionContext {
 		}
 	}
 
+	public void update(List<String> inputs) {
+		for (String name : inputs) {
+			CachedUniform uniform = this.inputHolder.getUniform(name);
+
+			if (uniform != null) {
+				uniform.update();
+			}
+		}
+	}
+
 	/**
 	 * This function will do the following:
 	 * <ul>
