@@ -1,6 +1,7 @@
 package net.irisshaders.iris.gl.state;
 
 import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
@@ -15,6 +16,7 @@ public class ShaderAttributeInputs {
 	private boolean light;
 	private boolean normal;
 	private boolean newLines;
+	private boolean points;
 	private boolean glint;
 	private boolean specialGlint;
 	private boolean text;
@@ -34,6 +36,7 @@ public class ShaderAttributeInputs {
 		}
 
 		this.specialGlint = glint && format.contains("UV3");
+		this.points = format == DefaultVertexFormat.POSITION_COLOR_LINE_WIDTH;
 
 		format.getElements().forEach(n -> {
 			var name = n.name();
@@ -42,7 +45,7 @@ public class ShaderAttributeInputs {
 				color = true;
 			}
 
-			if ("LineWidth".equals(name)) {
+			if ("LineWidth".equals(name) && !points) {
 				newLines = true;
 			}
 
@@ -109,6 +112,10 @@ public class ShaderAttributeInputs {
 		return newLines;
 	}
 
+	public boolean isPoints() {
+		return points;
+	}
+
 	public boolean isGlint() {
 		return glint;
 	}
@@ -131,6 +138,7 @@ public class ShaderAttributeInputs {
 		result = prime * result + (light ? 1231 : 1237);
 		result = prime * result + (normal ? 1231 : 1237);
 		result = prime * result + (newLines ? 1231 : 1237);
+		result = prime * result + (points ? 1231 : 1237);
 		result = prime * result + (glint ? 1231 : 1237);
 		result = prime * result + (specialGlint ? 1231 : 1237);
 		result = prime * result + (text ? 1231 : 1237);
@@ -158,6 +166,8 @@ public class ShaderAttributeInputs {
 		if (normal != other.normal)
 			return false;
 		if (newLines != other.newLines)
+			return false;
+		if (points != other.points)
 			return false;
 		if (glint != other.glint)
 			return false;

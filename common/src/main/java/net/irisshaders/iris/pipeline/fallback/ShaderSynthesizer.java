@@ -124,6 +124,10 @@ public class ShaderSynthesizer {
 			main.append(position);
 			main.append(", 1.0);\n");
 		}
+		if (inputs.isPoints()) {
+			shader.append("in float LineWidth;\n");
+			main.append("    gl_PointSize = LineWidth;\n");
+		}
 
 		// Vertex Color
 		if (isLeash) {
