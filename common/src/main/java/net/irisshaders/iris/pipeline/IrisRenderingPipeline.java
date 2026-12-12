@@ -65,7 +65,6 @@ import net.irisshaders.iris.shaderpack.loading.ProgramArrayId;
 import net.irisshaders.iris.shaderpack.loading.ProgramId;
 import net.irisshaders.iris.shaderpack.materialmap.BlockMaterialMapping;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
-import net.irisshaders.iris.shaderpack.option.RealtimeSettings;
 import net.irisshaders.iris.shaderpack.programs.ComputeSource;
 import net.irisshaders.iris.shaderpack.programs.ProgramFallbackResolver;
 import net.irisshaders.iris.shaderpack.programs.ProgramSet;
@@ -131,7 +130,6 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 	private final ShadowCompositeRenderer shadowCompositeRenderer;
 	private final Object2ObjectMap<Tri<String, TextureType, TextureStage>, String> customTextureMap;
 	private final ComputeProgram[] setup;
-	private int setupChangeCount;
 	private final boolean separateHardwareSamplers;
 	private final ProgramFallbackResolver resolver;
 	private final Supplier<ShadowRenderTargets> shadowTargetsSupplier;
@@ -502,9 +500,6 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 			cleanup.add(this.colorSpaceConverter::close);
 			this.currentColorSpace = IrisVideoSettings.colorSpace;
 
-			RealtimeSettings realtime = this.pack.getShaderPackOptions().getRealtimeSettings();
-			this.customUniforms.update(realtime.uniformNames());
-			this.setupChangeCount = realtime.changeCount();
 			this.packSamplers.beginFrame(this.frameUniforms.snapshot());
 
 			for (ComputeProgram program : this.setup) {
@@ -658,6 +653,13 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 			ComputeSource source = compute[i];
 			if (source == null || source.getSource().isEmpty()) {
 			} else {
+				String realtime = pack.getShaderPackOptions().getRealtimeSettings().declarationsFor(source.getSource().get());
+
+				if (!realtime.isEmpty()) {
+					Iris.logger.error(source.getName() + ".csh can not use realtime settings, remove these from it or from realtime.properties:");
+					realtime.lines().forEach(line -> Iris.logger.error("Setting: " + line.split("settingsUniform_")[1].replace(";", "")));
+				}
+
 				ProgramSamplers builder;
 				ComputeProgram program;
 
@@ -1042,11 +1044,7 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 
 		isMainBound = true;
 
-		int changeCount = pack.getShaderPackOptions().getRealtimeSettings().changeCount();
-
-		if (changed || changeCount != setupChangeCount) {
-			setupChangeCount = changeCount;
-
+		if (changed) {
 			for (ComputeProgram program : setup) {
 				if (program != null) {
 					program.dispatch(1, 1);

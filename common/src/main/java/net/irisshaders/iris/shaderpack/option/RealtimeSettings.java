@@ -5,8 +5,10 @@ import it.unimi.dsi.fastutil.objects.Object2DoubleOpenHashMap;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gl.uniform.UniformHolder;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
+import net.irisshaders.iris.gui.screen.ShaderPackScreen;
 import net.irisshaders.iris.shaderpack.include.IncludeGraph;
 import net.irisshaders.iris.shaderpack.option.values.MutableOptionValues;
+import net.minecraft.client.Minecraft;
 import org.anarres.cpp.LexerException;
 import org.anarres.cpp.NumericValue;
 import org.anarres.cpp.StringLexerSource;
@@ -47,7 +49,7 @@ public class RealtimeSettings {
 	private final Object2DoubleMap<String> values = new Object2DoubleOpenHashMap<>();
 	private final MutableOptionValues optionValues;
 	private final Map<String, Compared> compared = new HashMap<>();
-	private int changeCount;
+	private boolean changed;
 
 	private RealtimeSettings(Map<String, Type> types, Map<String, String> macros, MutableOptionValues optionValues) {
 		this.types = types;
@@ -90,6 +92,8 @@ public class RealtimeSettings {
 				settings.compared.put(name, new Compared(scan.comparisons.get(name), (long) settings.values.getDouble(name)));
 			}
 		}
+
+		settings.changed = false;
 
 		return settings;
 	}
@@ -140,14 +144,6 @@ public class RealtimeSettings {
 		}
 	}
 
-	public int changeCount() {
-		return changeCount;
-	}
-
-	public List<String> uniformNames() {
-		return types.keySet().stream().map(RealtimeSettings::uniformName).toList();
-	}
-
 	public boolean isRealtime(String name) {
 		return types.containsKey(name);
 	}
@@ -172,10 +168,8 @@ public class RealtimeSettings {
 			return false;
 		}
 
-		if (values.put(name, parsed) != parsed) {
-			changeCount++;
-		}
-
+		values.put(name, parsed);
+		changed = true;
 		optionValues.addAll(Map.of(name, value));
 
 		return true;
@@ -233,6 +227,13 @@ public class RealtimeSettings {
 	}
 
 	public void registerUniforms(UniformHolder holder) {
+		holder.uniform1b(UniformUpdateFrequency.CUSTOM, "isAdjustingRealtimeSetting", () -> {
+			boolean adjusting = changed || Minecraft.getInstance().gui.screen() instanceof ShaderPackScreen screen && screen.isDraggingRealtimeSlider();
+			changed = false;
+
+			return adjusting;
+		});
+
 		types.forEach((name, type) -> {
 			String uniform = uniformName(name);
 			int offset = compared.containsKey(name) ? (int) compared.get(name).loaded : 0;
