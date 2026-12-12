@@ -227,7 +227,7 @@ public class RealtimeSettings {
 	}
 
 	public void registerUniforms(UniformHolder holder) {
-		holder.uniform1b(UniformUpdateFrequency.CUSTOM, "isAdjustingRealtimeSetting", () -> {
+		holder.uniform1b(UniformUpdateFrequency.CUSTOM, "isChangingRealtimeSetting", () -> {
 			boolean adjusting = changed || Minecraft.getInstance().gui.screen() instanceof ShaderPackScreen screen && screen.isDraggingRealtimeSlider();
 			changed = false;
 
