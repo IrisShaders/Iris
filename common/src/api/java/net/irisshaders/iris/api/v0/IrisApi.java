@@ -133,6 +133,16 @@ public interface IrisApi {
 	void assignPipelineShadow(RenderPipeline pipeline, IrisShadowProgram program);
 
 	/**
+	 * Lets a render pipeline with a custom vertex layout feed the standard vertex inputs of shader pack programs.
+	 * Applies to every Iris program the pipeline is drawn with, including the shadow pass. Use it together with
+	 * {@link #assignPipeline} and {@link #assignPipelineShadow}. Call it once per pipeline, before rendering.
+	 *
+	 * @see IrisVertexSource
+	 * @since API v0.5
+	 */
+	void assignPipelineVertexSource(RenderPipeline pipeline, IrisVertexSource source);
+
+	/**
 	 * Registers a callback invoked during the shadow pass, after opaque terrain.
 	 *
 	 * @since API v0.4
