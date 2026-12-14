@@ -111,7 +111,7 @@ public enum InternalTextureFormat {
 
 	public GpuFormat toGpuFormat() {
 		return switch (this) {
-			case RGBA -> GpuFormat.RGBA8_UNORM;
+			case RGBA, RGBA2, R3_G3_B2 -> GpuFormat.RGBA8_UNORM;
 			case RGB10_A2 -> GpuFormat.RGB10A2_UNORM;
 			case RGB10_A2UI -> GpuFormat.RGB10A2_UINT;
 			case R11F_G11F_B10F -> GpuFormat.RG11B10_FLOAT;
@@ -119,8 +119,6 @@ public enum InternalTextureFormat {
 			case RGB5_A1 -> IrisGpuFormats.RGB5A1_UNORM;
 			case RGB9_E5 -> IrisGpuFormats.RGB9E5_FLOAT;
 			case RGBA4 -> IrisGpuFormats.RGBA4_UNORM;
-			case RGBA2, R3_G3_B2 ->
-				throw new UnsupportedOperationException("RenderPearl cannot represent shader-pack format " + this);
 			default -> {
 				String name = this.expectedPixelFormat == PixelFormat.RGB || this.expectedPixelFormat == PixelFormat.RGB_INTEGER ? this.name()
 					.replaceFirst("^RGB", "RGBA") : this.name();
