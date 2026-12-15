@@ -37,7 +37,8 @@ public class IrisVideoSettings {
 		}
 
 		if (d <= 0.0) {
-			return Component.translatable("options.generic_value", Component.translatable("options.iris.shadowDistance"), "0 (disabled)");
+			return Component.translatable("options.generic_value", Component.translatable("options.iris.shadowDistance"),
+				Component.translatable("options.iris.shadowDistance.disabledValue"));
 		} else {
 			return Component.translatable("options.generic_value", Component.translatable("options.iris.shadowDistance"),
 				Component.translatable("options.chunks", d));

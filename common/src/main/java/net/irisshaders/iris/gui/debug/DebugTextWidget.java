@@ -29,14 +29,14 @@ public class DebugTextWidget extends AbstractTextAreaWidget {
 		}
 		ContentBuilder lv = new ContentBuilder(this.containerWidth());
 		StackTraceElement[] elements = exception.getStackTrace();
-		lv.addHeader(font, Component.literal("Error: "));
+		lv.addHeader(font, Component.translatable("iris.debug.error"));
 		lv.addSpacer(this.font.lineHeight);
 		if (exception.getMessage() != null) {
 			lv.addLine(font, Component.literal(exception.getMessage()));
 		}
 		lv.addSpacer(this.font.lineHeight);
 
-		lv.addHeader(font, Component.literal("Stack trace: "));
+		lv.addHeader(font, Component.translatable("iris.debug.stackTrace"));
 		lv.addSpacer(this.font.lineHeight);
 
 		for (int i = 0; i < elements.length; ++i) {
@@ -53,7 +53,7 @@ public class DebugTextWidget extends AbstractTextAreaWidget {
 
 	private Content buildContentShader(ShaderCompileException sce) {
 		ContentBuilder lv = new ContentBuilder(this.containerWidth());
-		lv.addHeader(font, Component.literal("Shader compile error in " + sce.getFilename() + ": "));
+		lv.addHeader(font, Component.translatable("iris.debug.shaderCompileError", sce.getFilename()));
 		lv.addSpacer(this.font.lineHeight);
 
 		lv.addLine(font, Component.literal(sce.getError()));

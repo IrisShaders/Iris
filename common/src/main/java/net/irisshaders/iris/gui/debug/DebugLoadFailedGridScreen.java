@@ -36,7 +36,7 @@ public class DebugLoadFailedGridScreen extends Screen {
 		widget.addChild(
 			Button.builder(Component.translatable("menu.returnToGame"), arg2 -> this.minecraft.gui.setScreen(parent)).width(100).build(),
 			++numWidgets, 0, 1, 2, layoutSettings2);
-		widget.addChild(Button.builder(Component.literal("Reload pack"), arg2 -> {
+		widget.addChild(Button.builder(Component.translatable("iris.debug.reloadPack"), arg2 -> {
 			Minecraft.getInstance().gui.setScreen(parent);
 			try {
 				Iris.reload();
@@ -45,7 +45,7 @@ public class DebugLoadFailedGridScreen extends Screen {
 			}
 		}).width(100).build(), numWidgets, 0, 1, 2, layoutSettings3);
 
-		widget.addChild(Button.builder(Component.literal("Copy error"),
+		widget.addChild(Button.builder(Component.translatable("iris.debug.copyError"),
 				arg2 -> this.minecraft.keyboardHandler.setClipboard(ExceptionUtils.getStackTrace(exception))).width(100).build(), numWidgets, 0,
 			1, 2, layoutSettings4);
 		widget.arrangeElements();

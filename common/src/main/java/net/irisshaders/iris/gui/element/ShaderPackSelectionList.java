@@ -53,7 +53,7 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 
 		this.screen = screen;
 		this.topButtonRow = new TopButtonRowEntry(this, Iris.getIrisConfig().areShadersEnabled());
-		this.downloadButton = new PinnedEntry(Component.literal("Download Shaders"),
+		this.downloadButton = new PinnedEntry(Component.translatable("options.iris.downloadShaders"),
 			() -> this.minecraft.gui.setScreen(new ConfirmLinkScreen(bl -> {
 				if (bl) {
 					Blaze3D.openUri(URI.create("https://modrinth.com/shaders"));
@@ -164,15 +164,12 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 		} catch (Throwable e) {
 			Iris.logger.error("Error reading files while constructing selection UI", e);
 
-			// Not translating this since it's going to be seen very rarely,
-			// We're just trying to get more information on a seemingly untraceable bug:
-			// - https://github.com/IrisShaders/Iris/issues/785
-			this.addLabelEntries(Component.empty(), Component.literal("There was an error reading your shaderpacks directory")
+			this.addLabelEntries(Component.empty(), Component.translatable("options.iris.shaderPackSelection.readError.title")
 					.withStyle(ChatFormatting.RED, ChatFormatting.BOLD), Component.empty(),
-				Component.literal("Check your logs for more information."),
-				Component.literal("Please file an issue report including a log file."),
-				Component.literal("If you are able to identify the file causing this, " + "please include it in your report as well."),
-				Component.literal("Note that this might be an issue with folder " + "permissions; ensure those are correct first."));
+				Component.translatable("options.iris.shaderPackSelection.readError.logs"),
+				Component.translatable("options.iris.shaderPackSelection.readError.issue"),
+				Component.translatable("options.iris.shaderPackSelection.readError.file"),
+				Component.translatable("options.iris.shaderPackSelection.readError.permissions"));
 
 			return;
 		}
