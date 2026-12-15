@@ -631,8 +631,11 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 					if (shadowRenderTargets != null) {
 						IrisSamplers.addShadowSamplers(customTextureSamplerInterceptor, shadowRenderTargets, null,
 							separateHardwareSamplers);
-						IrisImages.addShadowColorImages(builder, shadowRenderTargets, null);
 					}
+				}
+
+				if (shadowRenderTargets != null && IrisImages.hasShadowImages(builder)) {
+					IrisImages.addShadowColorImages(builder, shadowRenderTargets, null);
 				}
 
 				builder.finish();
@@ -692,8 +695,11 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 					if (shadowRenderTargets != null) {
 						IrisSamplers.addShadowSamplers(customTextureSamplerInterceptor, shadowRenderTargets, null,
 							separateHardwareSamplers);
-						IrisImages.addShadowColorImages(builder, shadowRenderTargets, null);
 					}
+				}
+
+				if (shadowRenderTargets != null && IrisImages.hasShadowImages(builder)) {
+					IrisImages.addShadowColorImages(builder, shadowRenderTargets, null);
 				}
 
 				builder.finish();

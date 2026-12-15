@@ -2,6 +2,7 @@ package net.irisshaders.iris.samplers;
 
 import com.google.common.collect.ImmutableSet;
 import net.irisshaders.iris.gl.image.ImageHolder;
+import net.irisshaders.iris.shaderpack.properties.PackShadowDirectives;
 import net.irisshaders.iris.shadows.ShadowRenderTargets;
 import net.irisshaders.iris.targets.CustomImage;
 import net.irisshaders.iris.targets.RenderTarget;
@@ -31,11 +32,15 @@ public class IrisImages {
 	}
 
 	public static boolean hasShadowImages(ImageHolder images) {
-		// TODO: Generalize
 		if (images == null) {
 			return false;
 		}
-		return images.hasImage("shadowcolorimg0") || images.hasImage("shadowcolorimg1");
+		for (int i = 0; i < PackShadowDirectives.MAX_SHADOW_COLOR_BUFFERS_IRIS; i++) {
+			if (images.hasImage("shadowcolorimg" + i)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public static boolean hasRenderTargetImages(ImageHolder images, RenderTargets targets) {
