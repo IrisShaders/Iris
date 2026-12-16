@@ -435,7 +435,11 @@ public class CommonTransformer {
 			tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_DECLARATIONS, "uniform float iris_FogDensity;",
 				"uniform float iris_FogStart;", "uniform float iris_FogEnd;", "uniform vec4 iris_FogColor;",
 				"struct iris_FogParameters {" + "vec4 color;" + "float density;" + "float start;" + "float end;" + "float scale;" + "};",
-				"iris_FogParameters irisInt_Fog = iris_FogParameters(iris_FogColor, iris_FogDensity, iris_FogStart, iris_FogEnd, 1.0 / (iris_FogEnd - iris_FogStart));");
+				"iris_FogParameters irisInt_Fog;");
+			// Initialize in main() instead of in a global struct-constructor initializer,
+			// which fails to compile on NVIDIA's GLSL 330 core compiler.
+			tree.prependMainFunctionBody(t,
+				"irisInt_Fog = iris_FogParameters(iris_FogColor, iris_FogDensity, iris_FogStart, iris_FogEnd, 1.0 / (iris_FogEnd - iris_FogStart));");
 		}
 	}
 

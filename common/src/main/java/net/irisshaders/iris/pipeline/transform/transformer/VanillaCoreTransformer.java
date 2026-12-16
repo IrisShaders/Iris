@@ -32,7 +32,11 @@ public class VanillaCoreTransformer {
 				    float FogCloudsEnd;
 				} iris_fogP;
 				""", "struct iris_FogParameters {" + "vec4 color;" + "float density;" + "float start;" + "float end;" + "float scale;" + "};",
-			"iris_FogParameters irisInt_Fog = iris_FogParameters(iris_fogP.FogColor, 0.0, iris_fogP.FogEnvironmentalStart, iris_fogP.FogEnvironmentalEnd, 1.0 / (iris_fogP.FogEnvironmentalEnd - iris_fogP.FogEnvironmentalStart));");
+			"iris_FogParameters irisInt_Fog;");
+		// Initialize in main() instead of in a global struct-constructor initializer,
+		// which fails to compile on NVIDIA's GLSL 330 core compiler.
+		tree.prependMainFunctionBody(t,
+			"irisInt_Fog = iris_FogParameters(iris_fogP.FogColor, 0.0, iris_fogP.FogEnvironmentalStart, iris_fogP.FogEnvironmentalEnd, 1.0 / (iris_fogP.FogEnvironmentalEnd - iris_fogP.FogEnvironmentalStart));");
 
 		tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_DECLARATIONS, """
 			layout(std140) uniform iris_DynamicTransforms {
