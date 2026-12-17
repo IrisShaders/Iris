@@ -141,6 +141,13 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 	}
 
 	@Override
+	protected void extractMenuBackground(final GuiGraphicsExtractor graphics) {
+		if (!this.guiHidden) {
+			super.extractMenuBackground(graphics);
+		}
+	}
+
+	@Override
 	public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
 		notifier.onNewFrame();
 		backgroundInit = 1.0f;
