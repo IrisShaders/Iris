@@ -261,6 +261,10 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 		this.draggedButton = widget;
 	}
 
+	public boolean isDraggingRealtimeSlider() {
+		return this.draggedButton != null;
+	}
+
 	// The iris buttons only hear about mouse stuff directly above them, this tells them about any release
 	public void runOnNextMouseRelease(Runnable action) {
 		this.mouseReleaseAction = action;

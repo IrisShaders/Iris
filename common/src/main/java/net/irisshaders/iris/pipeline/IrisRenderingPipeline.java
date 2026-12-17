@@ -653,6 +653,13 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 			ComputeSource source = compute[i];
 			if (source == null || source.getSource().isEmpty()) {
 			} else {
+				String realtime = pack.getShaderPackOptions().getRealtimeSettings().declarationsFor(source.getSource().get());
+
+				if (!realtime.isEmpty()) {
+					Iris.logger.error(source.getName() + ".csh can not use realtime settings, remove these from it or from realtime.properties:");
+					realtime.lines().forEach(line -> Iris.logger.error("Setting: " + line.split("settingsUniform_")[1].replace(";", "")));
+				}
+
 				ProgramSamplers builder;
 				ComputeProgram program;
 
