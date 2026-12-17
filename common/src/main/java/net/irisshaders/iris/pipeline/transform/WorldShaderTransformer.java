@@ -32,6 +32,8 @@ public class WorldShaderTransformer {
 	private static final Map<MatrixKey, String> matrixCache = new LRUCache<>(256);
 	private static final Map<VertexInputKey, String> vertexCache = new LRUCache<>(256);
 	private static final Map<AttributeKey, List<PipelineState.Attribute>> attributeCache = new LRUCache<>(256);
+	private static final Map<CustomVertexKey, String> customVertexCache = new LRUCache<>(64);
+	private static final String CUSTOM_VERTEX_FUNCTION = "iris_customVertex";
 
 	public static int fallbackVertexBinding(List<VertexFormat> formats) {
 		for (int i = 0; i < formats.size(); i++) {
@@ -226,6 +228,99 @@ public class WorldShaderTransformer {
 		return result;
 	}
 
+	/**
+	 * Lets a mod supplied {@code iris_customVertex} function (see {@code IrisVertexSource}) provide the standard vertex
+	 * inputs. The inputs the pack reads become plain globals that are filled at the start of {@code main()}, the same
+	 * way the Distant Horizons transformers use {@code _vert_init()}. Inputs the function does not provide, such as
+	 * {@code iris_Entity} or {@code at_tangent}, stay vertex inputs and are handled by {@link #vertexInputs} as usual.
+	 */
+	public static Map<PatchShaderType, String> customVertexInputs(Map<PatchShaderType, String> sources, String customVertex) {
+		var key = new CustomVertexKey(sources.get(PatchShaderType.VERTEX), customVertex);
+		var cached = customVertexCache.get(key);
+		var result = new EnumMap<PatchShaderType, String>(PatchShaderType.class);
+		result.putAll(sources);
+
+		if (cached != null) {
+			result.put(PatchShaderType.VERTEX, cached);
+			return result;
+		}
+
+		var parser = new SingleASTTransformer<JobParameters>();
+		var tree = parser.parseSeparateTranslationUnit(sources.get(PatchShaderType.VERTEX));
+		var assignments = new ArrayList<String>();
+
+		for (var external : List.copyOf(tree.getChildren())) {
+			if (!(external instanceof DeclarationExternalDeclaration wrapper) || !(wrapper.getDeclaration() instanceof TypeAndInitDeclaration declaration) || !Glsl.hasStorage(
+				declaration.getType().getTypeQualifier(), StorageType.IN)) {
+				continue;
+			}
+
+			String type = ASTPrinter.print(PrintType.COMPACT, declaration.getType().getTypeSpecifier()).trim();
+
+			for (var member : new ArrayList<>(declaration.getMembers())) {
+				String name = member.getName().getName();
+				String value = customVertexValue(name, type);
+
+				if (value == null) {
+					continue;
+				}
+
+				member.detachAndDelete();
+				tree.parseAndInjectNode(parser, ASTInjectionPoint.BEFORE_DECLARATIONS, type + " " + name + ";");
+				assignments.add(name + " = " + value + ";");
+			}
+
+			if (declaration.getMembers().isEmpty()) {
+				declaration.getParent().detachAndDelete();
+			}
+		}
+
+		var custom = parser.parseSeparateTranslationUnit(customVertex);
+		tree.parseAndInjectNodes(parser, ASTInjectionPoint.BEFORE_FUNCTIONS,
+			custom.getChildren().stream().map(node -> ASTPrinter.print(PrintType.COMPACT, node)));
+		tree.prependMainFunctionBody(parser, "{ vec3 iris_cvPosition; vec3 iris_cvNormal; vec4 iris_cvColor; vec2 iris_cvUV0; "
+			+ "ivec2 iris_cvOverlay; ivec2 iris_cvLight; " + CUSTOM_VERTEX_FUNCTION
+			+ "(iris_cvPosition, iris_cvNormal, iris_cvColor, iris_cvUV0, iris_cvOverlay, iris_cvLight); "
+			+ String.join(" ", assignments) + " }");
+
+		result.put(PatchShaderType.VERTEX, ASTPrinter.print(PrintType.INDENTED, tree));
+		customVertexCache.put(key, result.get(PatchShaderType.VERTEX));
+		return result;
+	}
+
+	private static String customVertexValue(String name, String type) {
+		return switch (name) {
+			case "iris_Position" -> resize(type, "iris_cvPosition", 3, "1.0");
+			case "iris_Normal" -> resize(type, "iris_cvNormal", 3, "0.0");
+			case "iris_Color" -> resize(type, "iris_cvColor", 4, "1.0");
+			case "iris_UV0" -> resize(type, "iris_cvUV0", 2, "0.0, 1.0");
+			case "iris_UV1" -> resize(type, "iris_cvOverlay", 2, "0, 0");
+			case "iris_UV2" -> resize(type, "iris_cvLight", 2, "0, 0");
+			default -> null;
+		};
+	}
+
+	/** Converts a value with {@code size} components to the type the pack declared the input with. */
+	private static String resize(String type, String value, int size, String padding) {
+		char last = type.charAt(type.length() - 1);
+		int target = Character.isDigit(last) ? last - '0' : 1;
+
+		if (target == size) {
+			return type + "(" + value + ")";
+		} else if (target < size) {
+			return type + "(" + value + "." + "xyzw".substring(0, target) + ")";
+		} else {
+			String[] pad = padding.split(",\\s*");
+			var parts = new StringBuilder(value);
+
+			for (int i = 0; i < target - size; i++) {
+				parts.append(", ").append(pad[Math.min(i, pad.length - 1)]);
+			}
+
+			return type + "(" + parts + ")";
+		}
+	}
+
 	public static Map<PatchShaderType, String> patchDhUniforms(Map<PatchShaderType, String> sources, boolean shadow) {
 		String model = shadow ? "shadowModelView" : "gbufferModelView";
 		String projection = shadow ? "shadowProjection" : "dhProjection";
@@ -358,6 +453,9 @@ public class WorldShaderTransformer {
 	}
 
 	public record AttributeKey(String source, List<VertexFormat> formats) {
+	}
+
+	public record CustomVertexKey(String source, String customVertex) {
 	}
 
 }

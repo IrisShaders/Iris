@@ -26,6 +26,7 @@ public class IrisPipelines {
 	private static final Map<RenderPipeline, Function<IrisRenderingPipeline, ShaderKey>> coreShaderMap = new ConcurrentHashMap<>();
 	private static final Map<RenderPipeline, Function<IrisRenderingPipeline, ShaderKey>> coreShaderMapShadow = new ConcurrentHashMap<>();
 	private static final Map<RenderPipeline, List<ShaderKey>> coreShaderVariants = new ConcurrentHashMap<>();
+	private static final Map<RenderPipeline, String> vertexSources = new ConcurrentHashMap<>();
 	private static final Object2BooleanMap<RenderPipeline> sodiumPipelines = Object2BooleanMaps.synchronize(new Object2BooleanOpenHashMap<>());
 	private static final AtomicInteger version = new AtomicInteger();
 	private static final Function<IrisRenderingPipeline, ShaderKey> FAKE_FUNCTION = p -> null;
@@ -314,7 +315,7 @@ public class IrisPipelines {
 		forEachMapping(pipeline, (draw, key) -> {
 			var program = shaders.getShader(key);
 			if (program != null) {
-				program.prepare(IrisVertexFormats.getExtendedFormats(draw));
+				program.prepare(draw, IrisVertexFormats.getExtendedFormats(draw));
 			}
 		});
 	}
@@ -367,6 +368,22 @@ public class IrisPipelines {
 		}
 	}
 
+	public static void assignVertexSource(RenderPipeline pipeline, String glsl) {
+		if (!glsl.contains("iris_customVertex")) {
+			throw new IllegalArgumentException("Vertex source for " + pipeline.getLocation() + " does not define iris_customVertex");
+		}
+
+		if (vertexSources.putIfAbsent(pipeline, glsl) != null) {
+			throw new IllegalStateException("Vertex source already assigned: " + pipeline.getLocation());
+		}
+
+		version.incrementAndGet();
+	}
+
+	public static String getVertexSource(RenderPipeline pipeline) {
+		return vertexSources.get(pipeline);
+	}
+
 	public static void copyPipeline(RenderPipeline pipelineToCopy, RenderPipeline returnValue) {
 		if (coreShaderMap.containsKey(pipelineToCopy)) {
 			coreShaderMap.put(returnValue, coreShaderMap.get(pipelineToCopy));
@@ -376,6 +393,11 @@ public class IrisPipelines {
 
 		if (coreShaderMapShadow.containsKey(pipelineToCopy)) {
 			coreShaderMapShadow.put(returnValue, coreShaderMapShadow.get(pipelineToCopy));
+			version.incrementAndGet();
+		}
+
+		if (vertexSources.containsKey(pipelineToCopy)) {
+			vertexSources.put(returnValue, vertexSources.get(pipelineToCopy));
 			version.incrementAndGet();
 		}
 	}
