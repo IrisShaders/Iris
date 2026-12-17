@@ -17,6 +17,7 @@ import net.irisshaders.iris.shaderpack.ShaderPack;
 import net.irisshaders.iris.uniforms.FrameUpdateNotifier;
 import net.irisshaders.iris.uniforms.transforms.SmoothedFloat;
 import net.minecraft.ChatFormatting;
+import net.minecraft.CrashReport;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -24,6 +25,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.CommonComponents;
@@ -102,6 +104,7 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 	private int hoveredElementCommentTimer = 0;
 	private boolean optionMenuOpen = false;
 	private boolean dropChanges = false;
+	private boolean actionPending = false;
 	private @Nullable Runnable mouseReleaseAction = null;
 	private @Nullable AbstractElementWidget<?> draggedButton = null;
 	private MutableComponent developmentComponent;
@@ -237,6 +240,10 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean bl2) {
+		if (this.actionPending) {
+			return true;
+		}
+
 		int widthValue = this.font.width("New update available!");
 		double x = event.x();
 		double y = event.y();
@@ -262,6 +269,13 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
+		if (this.actionPending) {
+			this.draggedButton = null;
+			this.mouseReleaseAction = null;
+			this.setDragging(false);
+			return true;
+		}
+
 		boolean released = super.mouseReleased(event);
 		this.draggedButton = null;
 
@@ -272,6 +286,40 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 		}
 
 		return released;
+	}
+
+	@Override
+	public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+		return this.actionPending || super.mouseDragged(event, dragX, dragY);
+	}
+
+	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+		return this.actionPending || super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+	}
+
+	@Override
+	public boolean charTyped(CharacterEvent event) {
+		return this.actionPending || super.charTyped(event);
+	}
+
+	@Override
+	public boolean keyReleased(KeyEvent event) {
+		return this.actionPending || super.keyReleased(event);
+	}
+
+	@Override
+	public void resize(int width, int height) {
+		if (this.actionPending) {
+			// Rebuilding the list would discard the selection that is about to be applied.
+			this.minecraft.schedule(() -> {
+				if (this.minecraft.gui.screen() == this) {
+					super.resize(width, height);
+				}
+			});
+		} else {
+			super.resize(width, height);
+		}
 	}
 
 	@Override
@@ -313,7 +361,7 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 				.bounds(bottomCenter + 104, this.height - 27, 100, 20).build());
 
 			this.addRenderableWidget(
-				IrisButton.iris$builder(Component.translatable("options.iris.apply"), button -> this.applyChanges(), buttonTransition)
+				IrisButton.iris$builder(Component.translatable("options.iris.apply"), button -> this.queueApplyChanges(), buttonTransition)
 					.bounds(bottomCenter, this.height - 27, 100, 20).build());
 
 			this.addRenderableWidget(
@@ -325,7 +373,7 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 			this.addRenderableWidget(openFolderButton);
 
 			this.screenSwitchButton = this.addRenderableWidget(
-				IrisButton.iris$builder(Component.translatable("options.iris.shaderPackList"), button -> {
+				IrisButton.iris$builder(Component.translatable("options.iris.shaderPackList"), button -> this.queueAction(() -> {
 					this.optionMenuOpen = !this.optionMenuOpen;
 
 					// UX: Apply changes before switching screens to avoid unintuitive behavior
@@ -336,7 +384,7 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 					this.applyChanges();
 					setFocused(shaderPackList.getFocused());
 					this.init();
-				}, buttonTransition).bounds(topCenter + 78, this.height - 51, 152, 20).build());
+				}), buttonTransition).bounds(topCenter + 78, this.height - 51, 152, 20).build());
 
 			refreshScreenSwitchButton();
 		}
@@ -420,6 +468,10 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		if (this.actionPending) {
+			return true;
+		}
+
 		if (event.isEscape()) {
 			if (this.guiHidden) {
 				this.guiHidden = false;
@@ -437,22 +489,24 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 				return true;
 			}
 		} else if (event.isCycleFocus()) {
-			if (!optionMenuOpen) {
-				shaderPackList.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
-			}
+			this.queueAction(() -> {
+				if (!optionMenuOpen) {
+					shaderPackList.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
+				}
 
-			this.optionMenuOpen = !this.optionMenuOpen;
+				this.optionMenuOpen = !this.optionMenuOpen;
 
-			// UX: Apply changes before switching screens to avoid unintuitive behavior
-			//
-			// Not doing this leads to unintuitive behavior, since selecting a pack in the
-			// list (but not applying) would open the settings for the previous pack, rather
-			// than opening the settings for the selected (but not applied) pack.
-			this.applyChanges();
+				// Apply the selected pack before opening its settings.
+				this.applyChanges();
 
-			this.init();
+				this.init();
 
-			this.setFocused(null);
+				this.setFocused(null);
+				if (!this.guiHidden) {
+					super.keyPressed(event);
+				}
+			});
+			return true;
 		} else if (event.key() == InputConstants.KEY_F1 && this.showHideButton != null) {
 			this.guiHidden = !guiHidden;
 			this.init();
@@ -463,6 +517,10 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 
 	@Override
 	public void onFilesDrop(List<Path> paths) {
+		if (this.actionPending) {
+			return;
+		}
+
 		if (this.optionMenuOpen) {
 			onOptionMenuFilesDrop(paths);
 		} else {
@@ -586,6 +644,10 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 
 	@Override
 	public void onClose() {
+		this.queueAction(this::applyChangesAndClose);
+	}
+
+	private void applyChangesAndClose() {
 		if (!dropChanges) {
 			applyChanges();
 		} else {
@@ -602,8 +664,35 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 	}
 
 	private void dropChangesAndClose() {
-		dropChanges = true;
-		onClose();
+		this.queueAction(() -> {
+			dropChanges = true;
+			applyChangesAndClose();
+		});
+	}
+
+	public void queueApplyChanges() {
+		this.queueAction(this::applyChanges);
+	}
+
+	private void queueAction(Runnable action) {
+		if (this.actionPending) {
+			return;
+		}
+
+		this.actionPending = true;
+		// Input callbacks run inside pollEvents. A slow reload there defers keepalive replies.
+		// schedule (unlike execute) always queues the complete action on the render thread.
+		this.minecraft.schedule(() -> {
+			try {
+				if (this.minecraft.gui.screen() == this) {
+					action.run();
+				}
+			} catch (Throwable error) {
+				this.minecraft.delayCrash(CrashReport.forThrowable(error, "Applying Iris shader pack changes"));
+			} finally {
+				this.actionPending = false;
+			}
+		});
 	}
 
 	public void applyChanges() {
