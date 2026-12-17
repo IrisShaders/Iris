@@ -436,6 +436,7 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 			this.initializedBlockIds = false;
 
 			WorldRenderingSettings.INSTANCE.setEntityIds(programSet.getPack().getIdMap().getEntityIdMap());
+			WorldRenderingSettings.INSTANCE.setParticleIds(programSet.getPack().getIdMap().getParticleIdMap());
 			WorldRenderingSettings.INSTANCE.setItemIds(programSet.getPack().getIdMap().getItemIdMap());
 			WorldRenderingSettings.INSTANCE.setAmbientOcclusionLevel(programSet.getPackDirectives().getAmbientOcclusionLevel());
 			WorldRenderingSettings.INSTANCE.setDisableDirectionalShading(this.shouldDisableDirectionalShading());
@@ -652,6 +653,13 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 			ComputeSource source = compute[i];
 			if (source == null || source.getSource().isEmpty()) {
 			} else {
+				String realtime = pack.getShaderPackOptions().getRealtimeSettings().declarationsFor(source.getSource().get());
+
+				if (!realtime.isEmpty()) {
+					Iris.logger.error(source.getName() + ".csh can not use realtime settings, remove these from it or from realtime.properties:");
+					realtime.lines().forEach(line -> Iris.logger.error("Setting: " + line.split("settingsUniform_")[1].replace(";", "")));
+				}
+
 				ProgramSamplers builder;
 				ComputeProgram program;
 
