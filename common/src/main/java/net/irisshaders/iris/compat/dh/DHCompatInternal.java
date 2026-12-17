@@ -15,7 +15,9 @@ import com.seibel.distanthorizons.api.objects.math.DhApiVec3f;
 import com.seibel.distanthorizons.api.objects.util.IDhApiReadOnlyList;
 import com.seibel.distanthorizons.coreapi.DependencyInjection.ApiEventInjector;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.layer.GbufferPrograms;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
+import net.irisshaders.iris.pipeline.WorldRenderingPhase;
 import net.irisshaders.iris.shaderpack.programs.ProgramSource;
 import net.irisshaders.iris.shaderpack.properties.CloudSetting;
 import net.irisshaders.iris.shadows.ShadowRenderingState;
@@ -195,7 +197,8 @@ public class DHCompatInternal implements AutoCloseable {
 	public void renderGeneric(IDhApiRenderableBoxGroup group) {
 		boolean shadow = ShadowRenderingState.areShadowsCurrentlyBeingRendered();
 		var program = shadow ? this.genericShadow : this.generic;
-		if (program == null || this.avoidRenderingClouds() && group.getResourceLocationPath().equalsIgnoreCase("Clouds")) {
+		boolean cloud = group.getResourceLocationPath().equalsIgnoreCase("Clouds");
+		if (program == null || cloud && this.avoidRenderingClouds()) {
 			return;
 		}
 		var buffer = (IrisDhGenericBuffer) group.getRenderVertexBufferContainer();
@@ -207,7 +210,11 @@ public class DHCompatInternal implements AutoCloseable {
 		this.modelOffset.set((float) (origin.x - camera.x), (float) (origin.y - camera.y), (float) (origin.z - camera.z));
 		this.skyLight = group.getSkyLight();
 		this.blockLight = group.getBlockLight();
+		if (cloud) {
+			GbufferPrograms.setOverridePhase(WorldRenderingPhase.CLOUDS);
+		}
 		program.draw(buffer.getVertexBuffer(), buffer.getIndexBuffer(), buffer.getIndexType(), buffer.getIndexCount());
+		GbufferPrograms.setOverridePhase(null);
 	}
 
 	private boolean avoidRenderingClouds() {
