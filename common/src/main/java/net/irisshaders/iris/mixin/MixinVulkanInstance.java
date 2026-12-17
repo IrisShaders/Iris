@@ -23,11 +23,11 @@ public class MixinVulkanInstance {
 		var x = original.call(instance, value);
 
 		if (Iris.getIrisConfig().isAMDWorkaroundNeeded() == OptionalBoolean.DEFAULT) {
-			DXGIDetector.detectAMDDevice();
+			//DXGIDetector.detectAMDDevice();
 		}
 		if (Iris.getIrisConfig().isAMDWorkaroundNeeded() == OptionalBoolean.TRUE) {
-			x.pApplicationName(stack.UTF8("IrisFaker"));
-			x.pEngineName(stack.UTF8("IrisFakerEngine"));
+			//x.pApplicationName(stack.UTF8("IrisFaker"));
+			//x.pEngineName(stack.UTF8("IrisFakerEngine"));
 		}
 		return x;
 	}
