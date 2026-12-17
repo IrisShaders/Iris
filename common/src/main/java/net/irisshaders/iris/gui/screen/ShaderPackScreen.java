@@ -610,8 +610,12 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 		ShaderPackSelectionList.BaseEntry base = this.shaderPackList.getSelected();
 		boolean enabled = this.shaderPackList.getTopButtonRow().shadersEnabled;
 		boolean previousShadersEnabled = Iris.getIrisConfig().areShadersEnabled();
+		boolean canSwitchDirectly = base instanceof ShaderPackSelectionList.ShaderPackEntry selected
+			&& !selected.getPackName().equals(Iris.getIrisConfig().getShaderPackName().orElse(null))
+			&& Iris.getShaderPackOptionQueue().isEmpty() && !Iris.shouldResetShaderPackOptionsOnNextReload();
 
-		if (enabled != previousShadersEnabled) {
+		// The new pack will be applied below. Retain the old apply if it must consume pending edits or a reset.
+		if (enabled != previousShadersEnabled && !canSwitchDirectly) {
 			IrisApi.getInstance().getConfig().setShadersEnabledAndApply(enabled);
 		}
 
