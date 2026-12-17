@@ -71,6 +71,7 @@
     "MixinPipelineBuilder",
     "MixinPlayerModel",
     "MixinPreparedRenderType",
+    "MixinQuadParticleGroup",
     "MixinQuadParticleStorage",
     "MixinQuickPlayDev",
     "MixinRenderPass3",
