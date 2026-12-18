@@ -1,6 +1,7 @@
 package net.irisshaders.iris.mixin;
 
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.compat.customizer.ShaderGuiDiagnostics;
 import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.pathways.HandRenderer;
 import net.irisshaders.iris.samplers.IrisSamplers;
@@ -17,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class MixinMinecraft_PipelineManagement {
 	@Inject(method = "close", at = @At("HEAD"))
 	private void iris$closePipelines(CallbackInfo ci) {
+		ShaderGuiDiagnostics.shutdown();
 		Iris.getPipelineManager().destroyPipeline();
 		IrisRenderSystem.destroyRenderer();
 		HandRenderer.closeInstance();
@@ -29,6 +31,7 @@ public class MixinMinecraft_PipelineManagement {
 	 */
 	@Inject(method = "clearClientLevel", at = @At("HEAD"))
 	public void iris$trackLastDimensionOnLeave(Screen arg, CallbackInfo ci) {
+		ShaderGuiDiagnostics.clearObservations();
 		Iris.lastDimension = Iris.getCurrentDimension();
 	}
 

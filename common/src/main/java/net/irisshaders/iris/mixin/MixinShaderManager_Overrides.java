@@ -5,6 +5,7 @@ import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.compat.customizer.ShaderGuiDiagnostics;
 import net.irisshaders.iris.pipeline.IrisPipelines;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.vertices.ImmediateState;
@@ -19,6 +20,7 @@ public abstract class MixinShaderManager_Overrides {
 	private static void iris$overridePipeline(RenderPipeline source, CallbackInfoReturnable<CompiledRenderPipeline> cir) {
 		if (!(cir.getReturnValue() instanceof FrontendRenderPipeline original) || !(Iris.getPipelineManager()
 			.getPipelineNullable() instanceof IrisRenderingPipeline iris) || !iris.shouldOverrideShaders() || ImmediateState.bypass || ImmediateState.temporarilyIgnorePass) {
+			ShaderGuiDiagnostics.pipeline(source, cir.getReturnValue() == null ? "missing" : "original", ImmediateState.bypass, ImmediateState.temporarilyIgnorePass);
 			return;
 		}
 
@@ -27,6 +29,9 @@ public abstract class MixinShaderManager_Overrides {
 
 		if (shader != null) {
 			cir.setReturnValue(shader.override(source, original));
+			ShaderGuiDiagnostics.pipeline(source, "iris:" + key, ImmediateState.bypass, ImmediateState.temporarilyIgnorePass);
+		} else {
+			ShaderGuiDiagnostics.pipeline(source, "unmapped-original", ImmediateState.bypass, ImmediateState.temporarilyIgnorePass);
 		}
 	}
 }

@@ -2,6 +2,8 @@ package net.irisshaders.iris.mixin.gui;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import net.irisshaders.iris.compat.customizer.ShaderGuiDiagnostics;
+import net.irisshaders.iris.compat.customizer.GuiRenderScope;
 import net.irisshaders.iris.gui.screen.HudHideable;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -27,7 +29,8 @@ public class MixinGui {
 		}
 
 
-		original.call(graphics, deltaTracker);
+		ShaderGuiDiagnostics.withGuiComposition("extract", () ->
+			GuiRenderScope.withVanillaFormats(ShaderGuiDiagnostics.preserveGuiFormats("extract"), () -> original.call(graphics, deltaTracker)));
 
 	}
 }

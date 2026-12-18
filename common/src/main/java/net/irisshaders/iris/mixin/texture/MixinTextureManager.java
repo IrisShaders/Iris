@@ -1,5 +1,6 @@
 package net.irisshaders.iris.mixin.texture;
 
+import net.irisshaders.iris.compat.customizer.ShaderGuiDiagnostics;
 import net.irisshaders.iris.pbr.format.TextureFormatLoader;
 import net.irisshaders.iris.pbr.texture.PBRTextureManager;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
@@ -25,6 +26,7 @@ public class MixinTextureManager {
 	@SuppressWarnings("UnresolvedMixinReference")
 	@Inject(method = {"lambda$reload$2", "lambda$reload$3"}, at = @At("TAIL"), require = 1)
 	private static void iris$onTailReloadLambda(List list, Void void_, CallbackInfo ci) {
+		ShaderGuiDiagnostics.reload(Minecraft.getInstance().getResourceManager());
 		TextureFormatLoader.reload(Minecraft.getInstance().getResourceManager());
 		PBRTextureManager.INSTANCE.clear();
 		CapturedRenderingState.INSTANCE.incrementTextureReloadCount();

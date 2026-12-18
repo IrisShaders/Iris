@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.compat.customizer.ShaderGuiSettings;
 import net.irisshaders.iris.gui.option.IrisVideoSettings;
 import net.irisshaders.iris.pathways.colorspace.ColorSpace;
 import net.minecraft.resources.Identifier;
@@ -26,6 +27,7 @@ public class IrisConfig {
 	private static final String COMMENT = "This file stores configuration options for Iris, such as the currently active shaderpack";
 	private static final Gson GSON = new Gson();
 	private final Path propertiesPath;
+	private volatile ShaderGuiSettings shaderGuiSettings = ShaderGuiSettings.DEFAULT;
 	private final Path excludedPath;
 	/**
 	 * What shaders should be nuked.
@@ -138,6 +140,7 @@ public class IrisConfig {
 	 */
 
 	public void load() throws IOException {
+		shaderGuiSettings = ShaderGuiSettings.DEFAULT;
 		if (Files.exists(excludedPath)) {
 			JsonArray json = JsonParser.parseString(Files.readString(excludedPath)).getAsJsonObject().getAsJsonArray("excluded");
 			for (int i = 0; i < json.size(); i++) {
@@ -166,6 +169,7 @@ public class IrisConfig {
 			properties.load(is);
 		}
 
+		shaderGuiSettings = ShaderGuiSettings.fromProperties(properties);
 		shaderPackName = properties.getProperty("shaderPack");
 		enableShaders = !"false".equals(properties.getProperty("enableShaders"));
 		allowUnknownShaders = "true".equals(properties.getProperty("allowUnknownShaders"));
@@ -195,6 +199,7 @@ public class IrisConfig {
 	 */
 	public void save() throws IOException {
 		Properties properties = new Properties();
+		shaderGuiSettings.writeTo(properties);
 		properties.setProperty("shaderPack", getShaderPackName().orElse(""));
 		properties.setProperty("enableShaders", Boolean.toString(enableShaders));
 		properties.setProperty("allowUnknownShaders", Boolean.toString(allowUnknownShaders));
@@ -206,6 +211,10 @@ public class IrisConfig {
 		try (OutputStream os = Files.newOutputStream(propertiesPath)) {
 			properties.store(os, COMMENT);
 		}
+	}
+
+	public ShaderGuiSettings getShaderGuiSettings() {
+		return shaderGuiSettings;
 	}
 
 	public boolean shouldAllowUnknownShaders() {
