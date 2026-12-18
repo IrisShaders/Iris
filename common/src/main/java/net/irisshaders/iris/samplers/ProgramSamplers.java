@@ -5,6 +5,7 @@ import net.irisshaders.iris.backend.IrisImage;
 import net.irisshaders.iris.gl.image.ImageHolder;
 import net.irisshaders.iris.gl.sampler.SamplerHolder;
 import net.irisshaders.iris.gl.texture.InternalTextureFormat;
+import net.irisshaders.iris.gl.texture.TextureAccess;
 import net.irisshaders.iris.pipeline.transform.ShaderResourceLayout;
 
 import java.util.Collections;
@@ -90,11 +91,20 @@ public class ProgramSamplers implements SamplerHolder, ImageHolder {
 		for (String name : names) {
 			var reference = this.register(name, binding.key(), draw, false);
 			if (reference != null) {
+				ensureBindingUploaded(binding);
 				this.samplers.put(name, new SamplerBinding(reference, binding, null));
 				used = true;
 			}
 		}
 		return used;
+	}
+
+	private static void ensureBindingUploaded(TextureBinding binding) {
+		if (binding.key() instanceof TextureAccess textureAccess) {
+			textureAccess.ensureUploaded();
+		} else if (binding.key() instanceof List<?> list && !list.isEmpty() && list.getFirst() instanceof TextureAccess textureAccess) {
+			textureAccess.ensureUploaded();
+		}
 	}
 
 	public void addTexelSampler(String name, Object key, LongSupplier view) {
