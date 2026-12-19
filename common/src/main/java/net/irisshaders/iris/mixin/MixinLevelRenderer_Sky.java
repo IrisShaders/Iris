@@ -44,7 +44,7 @@ public class MixinLevelRenderer_Sky {
 		// This prevents the sky from being visible through chunks culled by Sodium's fog occlusion.
 		// Fixes https://bugs.mojang.com/browse/MC-152504.
 		// Credit to bytzo for noticing the change in 1.18.2.
-		if (Minecraft.getInstance().gameRenderer.mainCamera().getFogType() != FogType.NONE && !Iris.getCurrentPack().isEmpty()) {
+		if (Minecraft.getInstance().gameRenderer.mainCamera().getFogType() != FogType.NONE && Iris.getCurrentPack().isEmpty()) {
 			return true;
 		}
 
