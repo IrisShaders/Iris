@@ -63,8 +63,8 @@ public class CustomUniforms implements FunctionContext {
 				}
 				//Iris.logger.info("Was able to resolve uniform " + variable.name + " = " + variable.expression);
 			} catch (Exception e) {
-				Iris.logger.warn(
-					"Failed to resolve uniform " + variable.name + ", reason: " + e.getMessage() + " ( = " + variable.expression + ")", e);
+				Iris.logger.warn("Failed to resolve uniform " + variable.name + ", reason: " + e.getMessage());
+				Iris.logger.debug("Expression of " + variable.name + ": " + variable.expression, e);
 			}
 		}
 
