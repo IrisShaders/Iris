@@ -153,7 +153,7 @@ public class CustomUniforms implements FunctionContext {
 
 			if (!brokenUniforms.isEmpty()) {
 				Iris.logger.warn(
-					"The following uniforms won't work, either because they are broken, or reference a broken uniform: \n" + brokenUniforms.stream()
+					"The following uniforms won't work, either because they are broken, or reference a broken uniform: " + brokenUniforms.stream()
 						.map(CachedUniform::getName).collect(Collectors.joining(", ")));
 			}
 
