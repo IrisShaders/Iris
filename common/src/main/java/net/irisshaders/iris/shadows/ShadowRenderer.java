@@ -829,7 +829,15 @@ public class ShadowRenderer {
 	private void copyPreTranslucentDepth(LevelRendererAccessor levelRenderer) {
 		Profiler.get().popPush("translucent depth copy");
 
-		targets.copyPreTranslucentDepth();
+		// A pack reads nothing outside the cascades' tiles, and copying them one at a time is faster than copying
+		// the whole map.
+		if (cascades.enabled()) {
+			for (int cascade = 0; cascade < cascades.count(); cascade++) {
+				targets.copyPreTranslucentDepth(ShadowCascades.viewport(cascade));
+			}
+		} else {
+			targets.copyPreTranslucentDepth();
+		}
 	}
 
 	public void addDebugText(DebugScreenDisplayer messages) {

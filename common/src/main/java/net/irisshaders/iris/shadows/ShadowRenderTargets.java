@@ -16,6 +16,7 @@ import net.irisshaders.iris.shaderpack.properties.PackShadowDirectives;
 import net.irisshaders.iris.targets.ColorAttachmentPlan;
 import net.irisshaders.iris.targets.RenderFramebuffer;
 import net.irisshaders.iris.targets.RenderTarget;
+import org.joml.Vector4i;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -205,6 +206,12 @@ public class ShadowRenderTargets {
 	public void copyPreTranslucentDepth() {
 		RenderSystem.getDevice().createCommandEncoder()
 			.copyTextureToTexture(this.mainDepth, this.noTranslucents, 0, 0, 0, 0, 0, this.resolution, this.resolution);
+	}
+
+	/** The same for one tile of the map: x, y, width and height in texels. */
+	public void copyPreTranslucentDepth(Vector4i tile) {
+		RenderSystem.getDevice().createCommandEncoder()
+			.copyTextureToTexture(this.mainDepth, this.noTranslucents, 0, tile.x, tile.y, tile.x, tile.y, tile.z, tile.w);
 	}
 
 	public boolean isFullClearRequired() {
