@@ -250,9 +250,18 @@ public class ShadowRenderer {
 	}
 
 	// Points the shadow pass at one cascade: the passes made from here draw into its tile with its projection.
-	private void beginCascade(LevelRendererAccessor levelRenderer, int cascade) {
+	private void beginCascade(LevelRendererAccessor levelRenderer, int cascade, double cameraX, double cameraY, double cameraZ) {
 		Matrix4f projection = ShadowCascades.projection(cascade);
-		ShadowCascades.begin(cascade);
+		Frustum box = null;
+
+		// The last and widest cascade draws the whole render list, so a pack can gather the world round the camera
+		// there (shadow.culling decides what that list holds). Each other cascade draws the sections its box reaches.
+		if (cascade != cascades.count() - 1) {
+			box = new Frustum(MODELVIEW, new Matrix4f(ShadowCascades.uniformProjection(cascade)));
+			box.prepare(cameraX, cameraY, cameraZ);
+		}
+
+		ShadowCascades.begin(cascade, box);
 		IrisRenderSystem.replaceShadowProjection(projection);
 		((LevelRendererExtension) levelRenderer).sodium$setMatrices(new ChunkRenderMatrices(projection, MODELVIEW));
 	}
@@ -491,7 +500,14 @@ public class ShadowRenderer {
 
 			for (int cascade = 0; cascade < passes; cascade++) {
 				if (cascades.enabled()) {
-					beginCascade(levelRenderer, cascade);
+					beginCascade(levelRenderer, cascade, cameraX, cameraY, cameraZ);
+				}
+
+				// Fills this cascade's own batches, which its translucent terrain is drawn from as well.
+				if (ShadowCascades.cullsTerrain()) {
+					SodiumWorldRenderer.instance().prepareChunkRendering(((LevelRendererExtension) levelRenderer).sodium$getMatrices(),
+						this.levelRenderState.cameraRenderState.pos.x, this.levelRenderState.cameraRenderState.pos.y,
+						this.levelRenderState.cameraRenderState.pos.z);
 				}
 
 				ChunkSectionsToRender sections = new SodiumChunkSection(((LevelRendererExtension) levelRenderer).sodium$getWorldRenderer(),
@@ -587,7 +603,7 @@ public class ShadowRenderer {
 			var frame = featureRenderDispatcher.prepareFrame(submitNodeStorage);
 			for (int cascade = 0; cascade < passes; cascade++) {
 				if (cascades.enabled()) {
-					beginCascade(levelRenderer, cascade);
+					beginCascade(levelRenderer, cascade, cameraX, cameraY, cameraZ);
 				}
 
 				try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
@@ -617,7 +633,7 @@ public class ShadowRenderer {
 				}
 				for (int cascade = 0; cascade < passes; cascade++) {
 					if (cascades.enabled()) {
-						beginCascade(levelRenderer, cascade);
+						beginCascade(levelRenderer, cascade, cameraX, cameraY, cameraZ);
 					}
 
 					ChunkSectionsToRender sections = new SodiumChunkSection(

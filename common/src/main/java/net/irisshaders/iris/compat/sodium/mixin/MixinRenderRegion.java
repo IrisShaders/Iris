@@ -16,6 +16,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 @Mixin(RenderRegion.class)
@@ -38,6 +40,9 @@ public class MixinRenderRegion implements ShadowRenderRegion {
 	private Map<TerrainRenderPass, MultiDrawBatch> cachedBatches;
 	@Unique
 	private boolean iris$shadowRenderListActive;
+	// One set per cascade drawing only part of the shadow render list: every cascade but the last.
+	@Unique
+	private final List<Map<TerrainRenderPass, MultiDrawBatch>> iris$cascadeBatches = new ArrayList<>();
 
 	@Unique
 	@Override
@@ -84,6 +89,12 @@ public class MixinRenderRegion implements ShadowRenderRegion {
 
 	@Inject(method = "delete", at = @At("HEAD"))
 	private void iris$delete(CallbackInfo ci) {
+		for (Map<TerrainRenderPass, MultiDrawBatch> batches : this.iris$cascadeBatches) {
+			for (MultiDrawBatch batch : batches.values()) {
+				batch.delete();
+			}
+		}
+
 		if (this.regularCachedBatches != null) {
 			for (MultiDrawBatch batch : this.regularCachedBatches.values()) {
 				batch.delete();
@@ -138,6 +149,15 @@ public class MixinRenderRegion implements ShadowRenderRegion {
 				batch.clear();
 			}
 		}
+	}
+
+	@Override
+	public MultiDrawBatch iris$cascadeBatch(int cascade, TerrainRenderPass pass) {
+		while (this.iris$cascadeBatches.size() <= cascade) {
+			this.iris$cascadeBatches.add(new Reference2ReferenceOpenHashMap<>());
+		}
+
+		return this.iris$cascadeBatches.get(cascade).computeIfAbsent(pass, ignored -> MultiDrawBatch.newBatch(RenderRegion.REGION_SIZE));
 	}
 
 	@Redirect(method = {"onGeometryBufferChange", "onGeometrySegmentChange", "update"}, at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/region/RenderRegion;clearAllCachedBatches()V"))
