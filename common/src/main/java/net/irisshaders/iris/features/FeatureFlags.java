@@ -22,6 +22,7 @@ public enum FeatureFlags {
 	SSBO(() -> true, IrisRenderSystem::supportsSSBO),
 	FADE_VARIABLE(() -> true, () -> true),
 	TEXTURE_FILTERING(() -> true, () -> true),
+	SHADOW_CASCADES(() -> true, () -> true),
 	UNKNOWN(() -> false, () -> false);
 
 	private final BooleanSupplier irisRequirement;

@@ -10,6 +10,7 @@ import net.irisshaders.iris.mixinterface.LocalPlayerInterface;
 import net.irisshaders.iris.pbr.TextureTracker;
 import net.irisshaders.iris.shaderpack.IdMap;
 import net.irisshaders.iris.shaderpack.properties.PackDirectives;
+import net.irisshaders.iris.shadows.ShadowCascades;
 import net.irisshaders.iris.uniforms.buffer.DrawUniforms;
 import net.irisshaders.iris.uniforms.transforms.SmoothedFloat;
 import net.irisshaders.iris.uniforms.transforms.SmoothedVec2f;
@@ -54,6 +55,7 @@ public class CommonUniforms {
 		uniforms.drawUniform("gtextureId", UniformType.INT);
 		uniforms.drawUniform("gtextureSize", UniformType.VEC2I);
 		uniforms.drawUniform("blendFunc", UniformType.VEC4I);
+		uniforms.drawUniform("shadowCascade", UniformType.INT);
 	}
 
 	public static void writeDrawUniforms(DrawUniforms uniforms) {
@@ -70,6 +72,7 @@ public class CommonUniforms {
 		uniforms.set1i("gtextureId", TextureTracker.INSTANCE.identity(texture));
 		uniforms.set2i("gtextureSize", texture == null ? 0 : texture.getWidth(0), texture == null ? 0 : texture.getHeight(0));
 		uniforms.set4i("blendFunc", blend.x, blend.y, blend.z, blend.w);
+		uniforms.set1i("shadowCascade", ShadowCascades.current());
 	}
 
 	private static Vector2i getAtlasSize() {

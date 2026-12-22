@@ -412,6 +412,11 @@ public class IrisRenderSystem {
 		RenderSystem.setProjectionMatrix(perspectiveProjectionMatrixBuffer.getBuffer(shadowProjection), ProjectionType.ORTHOGRAPHIC);
 	}
 
+	/** Replaces the shadow projection while the shadow pass draws, keeping the player's projection backed up. */
+	public static void replaceShadowProjection(Matrix4f shadowProjection) {
+		RenderSystem.setProjectionMatrix(perspectiveProjectionMatrixBuffer.getBuffer(shadowProjection), ProjectionType.ORTHOGRAPHIC);
+	}
+
 	public static void restorePlayerProjection() {
 		RenderSystem.setProjectionMatrix(backupProjection, backupProjectionType);
 		backupProjection = null;

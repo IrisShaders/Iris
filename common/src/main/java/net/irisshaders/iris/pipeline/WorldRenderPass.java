@@ -31,6 +31,7 @@ public class WorldRenderPass extends ForwardingRenderPass {
 	private final WorldRenderTargets.Phase phase;
 	private final GpuTextureView depth;
 	private final RenderArea area;
+	private final RenderArea extent;
 	private final Map<String, Object> resources = new HashMap<>();
 	private Map<String, Object> uniforms = Map.of();
 	private ColorAttachmentPlan attachmentPlan;
@@ -38,13 +39,18 @@ public class WorldRenderPass extends ForwardingRenderPass {
 	private ByteBuffer pushConstants;
 	private boolean constantsPushed;
 
-	public WorldRenderPass(IrisRenderingPipeline iris, WorldPassCommands commands, RenderArea area, GpuTextureView depth,
+	/**
+	 * @param area   where the pass draws, which a shadow cascade narrows to its tile
+	 * @param extent the size of the attachments
+	 */
+	public WorldRenderPass(IrisRenderingPipeline iris, WorldPassCommands commands, RenderArea area, RenderArea extent, GpuTextureView depth,
 		WorldRenderTargets.Phase phase) {
 		super(commands);
 		this.iris = iris;
 		this.commands = commands;
 		this.renderPass = new MinecraftRenderPass(commands);
 		this.area = area;
+		this.extent = extent;
 		this.depth = depth;
 		this.phase = phase;
 		this.attachmentPlan = iris.getWorldTargets().getAttachmentPlan(phase);
@@ -97,7 +103,7 @@ public class WorldRenderPass extends ForwardingRenderPass {
 			var colors = this.iris.getWorldTargets().getFramebuffer(this.phase, override.shader().getName()).getColorViews();
 
 			for (var color : colors) {
-				if (color.getWidth(0) != this.area.width() || color.getHeight(0) != this.area.height()) {
+				if (color.getWidth(0) != this.extent.width() || color.getHeight(0) != this.extent.height()) {
 					throw new IllegalArgumentException("colortexs with non-matching dimensions...");
 				}
 			}

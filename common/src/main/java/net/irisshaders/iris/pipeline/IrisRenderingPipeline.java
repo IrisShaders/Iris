@@ -953,6 +953,10 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 
 		this.updateNotifier.onNewFrame();
 
+		if (this.shadowRenderer != null) {
+			this.shadowRenderer.fitCascades();
+		}
+
 		this.customUniforms.update();
 		this.packSamplers.beginFrame(this.frameUniforms.beginFrame());
 		Vector4f emptyClearColor = new Vector4f(1.0F);

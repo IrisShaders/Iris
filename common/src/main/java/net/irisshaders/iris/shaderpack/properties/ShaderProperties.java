@@ -113,6 +113,7 @@ public class ShaderProperties {
 	private OptionalBoolean supportsEndFlash = OptionalBoolean.DEFAULT;
 	private OptionalBoolean occlusionCulling = OptionalBoolean.DEFAULT;
 	private ShadowCullState shadowCulling = ShadowCullState.DEFAULT;
+	private final ShadowCascadeSettings.Builder shadowCascades = new ShadowCascadeSettings.Builder();
 	private OptionalBoolean shadowEnabled = OptionalBoolean.DEFAULT;
 	private OptionalBoolean dhShadowEnabled = OptionalBoolean.DEFAULT;
 	private ParticleRenderingSettings particleRenderingSettings = ParticleRenderingSettings.UNSET;
@@ -189,6 +190,17 @@ public class ShaderProperties {
 					case "true" -> shadowCulling = ShadowCullState.ADVANCED;
 					case "reversed", "safe_zone" -> shadowCulling = ShadowCullState.SAFE_ZONE;
 					case null, default -> Iris.logger.error("Unrecognized shadow culling setting: " + value);
+				}
+			}
+
+			handleIntDirective(key, value, "shadow.cascades", shadowCascades::count);
+			handleFloatDirective(key, value, "shadow.cascadeCasterDistance", shadowCascades::casterDistance);
+
+			if (key.startsWith("shadow.cascadeSplit.")) {
+				try {
+					shadowCascades.split(Integer.parseInt(key.substring("shadow.cascadeSplit.".length())), Float.parseFloat(value));
+				} catch (NumberFormatException e) {
+					Iris.logger.error("Unrecognized shadow cascade split: " + key + " = " + value);
 				}
 			}
 
@@ -720,6 +732,21 @@ public class ShaderProperties {
 		return true;
 	}
 
+	private static boolean handleFloatDirective(String key, String value, String expectedKey, Consumer<Float> handler) {
+		if (!expectedKey.equals(key)) {
+			return false;
+		}
+
+		try {
+			handler.accept(Float.parseFloat(value));
+		} catch (NumberFormatException nex) {
+			Iris.logger.warn(
+				"Unexpected value for float key " + key + " in shaders.properties: got " + value + ", but expected a number");
+		}
+
+		return true;
+	}
+
 	private static boolean handleAffixedIntDirective(String prefix, String suffix, String key, String value,
 		BiConsumer<String, Integer> handler) {
 		if (key.startsWith(prefix) && key.endsWith(suffix)) {
@@ -935,6 +962,10 @@ public class ShaderProperties {
 
 	public ShadowCullState getShadowCulling() {
 		return shadowCulling;
+	}
+
+	public ShadowCascadeSettings getShadowCascades() {
+		return shadowCascades.build();
 	}
 
 	public int getFallbackTex() {

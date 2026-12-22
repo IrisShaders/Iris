@@ -28,6 +28,7 @@ public class PackShadowDirectives {
 	private final boolean shouldRenderBlockEntities;
 	private final boolean shouldRenderLightBlockEntities;
 	private final ShadowCullState cullingState;
+	private final ShadowCascadeSettings cascades;
 	private final ImmutableList<DepthSamplingSettings> depthSamplingSettings;
 	private final Int2ObjectMap<SamplingSettings> colorSamplingSettings;
 	private int resolution;
@@ -91,6 +92,7 @@ public class PackShadowDirectives {
 		this.shouldRenderBlockEntities = properties.getShadowBlockEntities().orElse(true);
 		this.shouldRenderLightBlockEntities = properties.getShadowLightBlockEntities().orElse(false);
 		this.cullingState = properties.getShadowCulling();
+		this.cascades = properties.getShadowCascades();
 		this.shadowEnabled = properties.getShadowEnabled();
 		this.dhShadowEnabled = properties.getDhShadowEnabled();
 
@@ -119,6 +121,7 @@ public class PackShadowDirectives {
 		this.shouldRenderBlockEntities = shadowDirectives.shouldRenderBlockEntities;
 		this.shouldRenderLightBlockEntities = shadowDirectives.shouldRenderLightBlockEntities;
 		this.cullingState = shadowDirectives.cullingState;
+		this.cascades = shadowDirectives.cascades;
 		this.depthSamplingSettings = shadowDirectives.depthSamplingSettings;
 		this.colorSamplingSettings = shadowDirectives.colorSamplingSettings;
 		this.shadowEnabled = shadowDirectives.shadowEnabled;
@@ -276,6 +279,10 @@ public class PackShadowDirectives {
 
 	public boolean shouldRenderLightBlockEntities() {
 		return shouldRenderLightBlockEntities;
+	}
+
+	public ShadowCascadeSettings getCascades() {
+		return cascades;
 	}
 
 	public ShadowCullState getCullingState() {

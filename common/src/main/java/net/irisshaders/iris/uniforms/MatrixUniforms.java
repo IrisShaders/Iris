@@ -4,6 +4,7 @@ import net.irisshaders.iris.compat.dh.DHCompat;
 import net.irisshaders.iris.gl.uniform.UniformHolder;
 import net.irisshaders.iris.helpers.MatrixUtils;
 import net.irisshaders.iris.shaderpack.properties.PackDirectives;
+import net.irisshaders.iris.shadows.ShadowCascades;
 import net.irisshaders.iris.shadows.ShadowRenderer;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -24,6 +25,25 @@ public class MatrixUniforms {
 			ShadowRenderer.createShadowProjection(directives.getShadowDirectives().getDistance(),
 				directives.getShadowDirectives().getNearPlane(), directives.getShadowDirectives().getFarPlane(),
 				directives.getShadowDirectives().getFov())));
+		addCascadeUniforms(uniforms, directives);
+	}
+
+	// Each cascade's projection after shadowModelView and its tile of the shadow map, only for a pack that asks for
+	// cascades in shaders.properties.
+	private static void addCascadeUniforms(UniformHolder uniforms, PackDirectives directives) {
+		var cascades = directives.getShadowDirectives().getCascades();
+
+		if (!cascades.enabled()) {
+			return;
+		}
+
+		uniforms.uniform1i(PER_FRAME, "shadowCascadeCount", cascades::count);
+
+		for (int i = 0; i < cascades.count(); i++) {
+			int cascade = i;
+			uniforms.uniformMatrix(PER_FRAME, "shadowCascadeProjection" + i, () -> ShadowCascades.uniformProjection(cascade))
+				.uniform4f(PER_FRAME, "shadowCascadeArea" + i, () -> ShadowCascades.area(cascade));
+		}
 	}
 
 	private static void addMatrix(UniformHolder uniforms, String name, Supplier<Matrix4fc> supplier) {

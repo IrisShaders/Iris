@@ -25,6 +25,7 @@ import net.irisshaders.iris.pipeline.WorldRenderingPhase;
 import net.irisshaders.iris.shaderpack.programs.ProgramSource;
 import net.irisshaders.iris.shaderpack.properties.PackDirectives;
 import net.irisshaders.iris.shaderpack.properties.PackShadowDirectives;
+import net.irisshaders.iris.shaderpack.properties.ShadowCascadeSettings;
 import net.irisshaders.iris.shaderpack.properties.ShadowCullState;
 import net.irisshaders.iris.shadows.frustum.BoxCuller;
 import net.irisshaders.iris.shadows.frustum.CullEverythingFrustum;
@@ -97,6 +98,7 @@ public class ShadowRenderer {
 	private final Float fov;
 	private final ShadowRenderTargets targets;
 	private final ShadowCullState packCullingState;
+	private final ShadowCascadeSettings cascades;
 	private final ShadowCompositeRenderer compositeRenderer;
 	private final boolean shouldRenderTerrain;
 	private final boolean shouldRenderTranslucent;
@@ -144,7 +146,8 @@ public class ShadowRenderer {
 		this.shouldRenderPlayer = shadowDirectives.shouldRenderPlayer();
 		this.shouldRenderBlockEntities = shadowDirectives.shouldRenderBlockEntities();
 		this.shouldRenderLightBlockEntities = shadowDirectives.shouldRenderLightBlockEntities();
-		this.shouldRenderDH = shadowDirectives.isDhShadowEnabled().orElse(false);
+		this.cascades = shadowDirectives.getCascades();
+		this.shouldRenderDH = shadowDirectives.isDhShadowEnabled().orElse(false) && !this.cascades.enabled();
 
 		this.compositeRenderer = compositeRenderer;
 
@@ -228,6 +231,30 @@ public class ShadowRenderer {
 		float shadowAngle = getSunAngle(CelestialUniforms.isDay());
 
 		return shadowAngle / 360.0f;
+	}
+
+	/**
+	 * Fits the cascades to this frame's camera. It runs before the frame's uniforms are evaluated, so the
+	 * cascade uniforms and the shadow pass read the same boxes.
+	 */
+	public void fitCascades() {
+		if (!this.cascades.enabled()) {
+			return;
+		}
+
+		Matrix4f modelView = new Matrix4f(
+			createShadowModelView(this.sunPathRotation, this.intervalSize, this.nearPlane, this.farPlane).last().pose());
+		ShadowCascades.fit(this.cascades, this.halfPlaneLength, this.resolution, modelView,
+			CapturedRenderingState.INSTANCE.getGbufferModelView(), CapturedRenderingState.INSTANCE.getGbufferProjection(),
+			CameraUniforms.getUnshiftedCameraPosition());
+	}
+
+	// Points the shadow pass at one cascade: the passes made from here draw into its tile with its projection.
+	private void beginCascade(LevelRendererAccessor levelRenderer, int cascade) {
+		Matrix4f projection = ShadowCascades.projection(cascade);
+		ShadowCascades.begin(cascade);
+		IrisRenderSystem.replaceShadowProjection(projection);
+		((LevelRendererExtension) levelRenderer).sodium$setMatrices(new ChunkRenderMatrices(projection, MODELVIEW));
 	}
 
 	public void setUsesImages(boolean usesImages) {
@@ -375,7 +402,8 @@ public class ShadowRenderer {
 		RenderSystem.getModelViewStack().pushMatrix();
 		RenderSystem.getModelViewStack().set(MODELVIEW);
 
-		Matrix4f shadowProjection = createShadowProjection(this.halfPlaneLength, this.nearPlane, this.farPlane, this.fov);
+		Matrix4f shadowProjection = this.cascades.enabled() ? new Matrix4f(ShadowCascades.enclosing())
+			: createShadowProjection(this.halfPlaneLength, this.nearPlane, this.farPlane, this.fov);
 		levelRenderState.cameraRenderState.projectionMatrix = shadowProjection;
 
 		IrisRenderSystem.setShadowProjection(shadowProjection);
@@ -451,8 +479,6 @@ public class ShadowRenderer {
 			//
 			// TODO: Better way of preventing light from leaking into places where it shouldn't
 
-			ChunkSectionsToRender sections = new SodiumChunkSection(((LevelRendererExtension) levelRenderer).sodium$getWorldRenderer(),
-				((LevelRendererExtension) levelRenderer).sodium$getMatrices(), cameraX, cameraY, cameraZ);
 			SodiumWorldRenderer.instance().prepareChunkRendering(((LevelRendererExtension) levelRenderer).sodium$getMatrices(),
 				this.levelRenderState.cameraRenderState.pos.x, this.levelRenderState.cameraRenderState.pos.y,
 				this.levelRenderState.cameraRenderState.pos.z);
@@ -461,24 +487,35 @@ public class ShadowRenderer {
 			if (this.shouldRenderDH) {
 				DHCompat.renderLodPass(false);
 			}
-			// Render all opaque terrain unless pack requests not to
-			if (shouldRenderTerrain) {
-				pipeline.setPhase(WorldRenderingPhase.TERRAIN_SOLID);
-				try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-					.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
-						Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
-						OptionalDouble.empty())) {
-					sections.renderGroup(ChunkSectionLayerGroup.OPAQUE, renderPass, theSampler, atlas, false);
-				}
-				pipeline.setPhase(WorldRenderingPhase.NONE);
+			int passes = cascades.count();
 
-			}
-			if (!ShadowRenderCallbacks.isEmpty()) {
-				profiler.popPush("iris_shadow_callbacks");
-				pipeline.setPhase(WorldRenderingPhase.TERRAIN_CUTOUT);
-				ShadowRenderCallbacks.invoke(MODELVIEW, PROJECTION, cameraX, cameraY, cameraZ,
-					CapturedRenderingState.INSTANCE.getTickDelta());
-				pipeline.setPhase(WorldRenderingPhase.NONE);
+			for (int cascade = 0; cascade < passes; cascade++) {
+				if (cascades.enabled()) {
+					beginCascade(levelRenderer, cascade);
+				}
+
+				ChunkSectionsToRender sections = new SodiumChunkSection(((LevelRendererExtension) levelRenderer).sodium$getWorldRenderer(),
+					((LevelRendererExtension) levelRenderer).sodium$getMatrices(), cameraX, cameraY, cameraZ);
+
+				// Render all opaque terrain unless pack requests not to
+				if (shouldRenderTerrain) {
+					pipeline.setPhase(WorldRenderingPhase.TERRAIN_SOLID);
+					try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+						.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
+							Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
+							OptionalDouble.empty())) {
+						sections.renderGroup(ChunkSectionLayerGroup.OPAQUE, renderPass, theSampler, atlas, false);
+					}
+					pipeline.setPhase(WorldRenderingPhase.NONE);
+
+				}
+				if (!ShadowRenderCallbacks.isEmpty()) {
+					profiler.popPush("iris_shadow_callbacks");
+					pipeline.setPhase(WorldRenderingPhase.TERRAIN_CUTOUT);
+					ShadowRenderCallbacks.invoke(MODELVIEW, cascades.enabled() ? ShadowCascades.projection(cascade) : PROJECTION,
+						cameraX, cameraY, cameraZ, CapturedRenderingState.INSTANCE.getTickDelta());
+					pipeline.setPhase(WorldRenderingPhase.NONE);
+				}
 			}
 
 			pipeline.setPhase(WorldRenderingPhase.ENTITIES);
@@ -548,11 +585,17 @@ public class ShadowRenderer {
 			profiler.popPush("draw entities");
 
 			var frame = featureRenderDispatcher.prepareFrame(submitNodeStorage);
-			try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-				.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
-					Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
-					OptionalDouble.empty())) {
-				FeatureRenderDispatcher.renderAllFeatures(renderPass, frame);
+			for (int cascade = 0; cascade < passes; cascade++) {
+				if (cascades.enabled()) {
+					beginCascade(levelRenderer, cascade);
+				}
+
+				try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+					.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
+						Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
+						OptionalDouble.empty())) {
+					FeatureRenderDispatcher.renderAllFeatures(renderPass, frame);
+				}
 			}
 			frame.close();
 			buffers.endFrame();
@@ -572,15 +615,25 @@ public class ShadowRenderer {
 				if (this.shouldRenderDH) {
 					DHCompat.renderLodPass(true);
 				}
-				try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-					.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
-						Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
-						OptionalDouble.empty())) {
-					sections.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, renderPass, theSampler, atlas, false);
+				for (int cascade = 0; cascade < passes; cascade++) {
+					if (cascades.enabled()) {
+						beginCascade(levelRenderer, cascade);
+					}
+
+					ChunkSectionsToRender sections = new SodiumChunkSection(
+						((LevelRendererExtension) levelRenderer).sodium$getWorldRenderer(),
+						((LevelRendererExtension) levelRenderer).sodium$getMatrices(), cameraX, cameraY, cameraZ);
+					try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+						.createRenderPass(() -> "Terrain", Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTextureView(),
+							Optional.empty(), Minecraft.getInstance().gameRenderer.mainRenderTarget().getDepthTextureView(),
+							OptionalDouble.empty())) {
+						sections.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, renderPass, theSampler, atlas, false);
+					}
 				}
 				pipeline.setPhase(WorldRenderingPhase.NONE);
 			}
 		} finally {
+			ShadowCascades.end();
 			if (sodiumWorldRenderer instanceof ShadowRenderListAccess shadowRenderListAccess) {
 				shadowRenderListAccess.iris$endShadowRenderListScope();
 			}
