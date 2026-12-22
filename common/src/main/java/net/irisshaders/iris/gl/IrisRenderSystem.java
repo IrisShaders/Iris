@@ -357,8 +357,20 @@ public class IrisRenderSystem {
 		return dsaState.createTexture(target);
 	}
 
+	private static int lastTex = -1;
+
 	public static void bindTextureForSetup(int glType, int glId) {
+		if (glType == GL46C.GL_TEXTURE_2D) {
+			lastTex = GlStateManagerAccessor.getTEXTURES()[GlStateManagerAccessor.getActiveTexture()].binding;
+		}
 		GL30C.glBindTexture(glType, glId);
+	}
+
+	public static void restoreTexture() {
+		if (lastTex != -1) {
+			GL30C.glBindTexture(GL46C.GL_TEXTURE_2D, lastTex);
+			lastTex = -1;
+		}
 	}
 
 	public static boolean supportsCompute() {
@@ -548,14 +560,18 @@ public class IrisRenderSystem {
 
 		@Override
 		public void bindTextureToUnit(int target, int unit, int texture) {
-			if (GlStateManagerAccessor.getTEXTURES()[unit].binding == texture) {
-				return;
+			if (target == GL46C.GL_TEXTURE_2D) {
+				if (GlStateManagerAccessor.getTEXTURES()[unit].binding == texture) {
+					return;
+				}
+
+				ARBDirectStateAccess.glBindTextureUnit(unit, texture);
+
+				// Manually fix GLStateManager bindings...
+				GlStateManagerAccessor.getTEXTURES()[unit].binding = texture;
+			} else {
+				ARBDirectStateAccess.glBindTextureUnit(unit, texture);
 			}
-
-			ARBDirectStateAccess.glBindTextureUnit(unit, texture);
-
-			// Manually fix GLStateManager bindings...
-			GlStateManagerAccessor.getTEXTURES()[unit].binding = texture;
 		}
 
 		@Override
@@ -594,26 +610,31 @@ public class IrisRenderSystem {
 	public static class DSAUnsupported implements DSAAccess {
 		@Override
 		public void generateMipmaps(int texture, int target) {
+			int previous = GlStateManagerAccessor.getTEXTURES()[GlStateManagerAccessor.getActiveTexture()].binding;
 			GlStateManager._bindTexture(texture);
 			GL32C.glGenerateMipmap(target);
+			GlStateManager._bindTexture(previous);
 		}
 
 		@Override
 		public void texParameteri(int texture, int target, int pname, int param) {
 			bindTextureForSetup(target, texture);
 			GL32C.glTexParameteri(target, pname, param);
+			restoreTexture();
 		}
 
 		@Override
 		public void texParameterf(int texture, int target, int pname, float param) {
 			bindTextureForSetup(target, texture);
 			GL32C.glTexParameterf(target, pname, param);
+			restoreTexture();
 		}
 
 		@Override
 		public void texParameteriv(int texture, int target, int pname, int[] params) {
 			bindTextureForSetup(target, texture);
 			GL32C.glTexParameteriv(target, pname, params);
+			restoreTexture();
 		}
 
 		@Override
@@ -646,7 +667,10 @@ public class IrisRenderSystem {
 		public void bindTextureToUnit(int target, int unit, int texture) {
 			int activeTexture = GlStateManager._getActiveTexture();
 			GlStateManager._activeTexture(GL30C.GL_TEXTURE0 + unit);
-			bindTextureForSetup(target, texture);
+			GL46C.glBindTexture(target, texture);
+			if (target == GL46C.GL_TEXTURE_2D) {
+				GlStateManagerAccessor.getTEXTURES()[unit].binding = texture;
+			}
 			GlStateManager._activeTexture(activeTexture);
 		}
 
@@ -683,7 +707,8 @@ public class IrisRenderSystem {
 		@Override
 		public int createTexture(int target) {
 			int texture = GlStateManager._genTexture();
-			GlStateManager._bindTexture(texture);
+			bindTextureForSetup(target, texture);
+			restoreTexture();
 			return texture;
 		}
 
