@@ -941,8 +941,11 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 		isRenderingWorld = true;
 
 		if (!initializedBlockIds) {
-			WorldRenderingSettings.INSTANCE.setBlockStateIds(
-				BlockMaterialMapping.createBlockStateIdMap(pack.getIdMap().getBlockProperties(), pack.getIdMap().getTagEntries()));
+			var blockStateIds = BlockMaterialMapping.createBlockStateIdMap(pack.getIdMap().getBlockProperties(), pack.getIdMap().getTagEntries());
+			if (!blockStateIds.equals(WorldRenderingSettings.INSTANCE.getBlockStateIds())) {
+				WorldRenderingSettings.INSTANCE.setBlockStateIds(blockStateIds);
+				DHCompat.clearRenderDataCache();
+			}
 			WorldRenderingSettings.INSTANCE.setBlockTypeIds(
 				BlockMaterialMapping.createBlockTypeMap(pack.getIdMap().getBlockRenderTypeMap()));
 			Minecraft.getInstance().levelExtractor.allChanged();
