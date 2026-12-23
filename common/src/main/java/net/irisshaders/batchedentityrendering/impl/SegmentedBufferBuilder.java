@@ -17,6 +17,7 @@ public class SegmentedBufferBuilder implements MemoryTrackingBuffer {
 	private final Map<RenderType, ByteBufferBuilderHolder> buffers;
 	private final Map<RenderType, BufferBuilder> builders;
 	private final List<BufferSegment> segments;
+	private final List<ByteBufferBuilderHolder> usedBuffers;
 	private final FullyBufferedMultiBufferSource parent;
 
 	public SegmentedBufferBuilder(FullyBufferedMultiBufferSource parent) {
@@ -25,6 +26,7 @@ public class SegmentedBufferBuilder implements MemoryTrackingBuffer {
 		this.buffers = new Object2ObjectOpenHashMap<>();
 		this.builders = new Object2ObjectOpenHashMap<>();
 		this.segments = new ArrayList<>();
+		this.usedBuffers = new ArrayList<>();
 	}
 
 	private static boolean shouldSortOnUpload(RenderType type) {
@@ -36,7 +38,10 @@ public class SegmentedBufferBuilder implements MemoryTrackingBuffer {
 			ByteBufferBuilderHolder buffer = buffers.computeIfAbsent(renderType, (r) -> new ByteBufferBuilderHolder(new ByteBufferBuilder(renderType.bufferSize())));
 
 			buffer.wasUsed();
-			BufferBuilder builder = builders.computeIfAbsent(renderType, (t) -> new BufferBuilder(buffer.getBuffer(), renderType.mode(), renderType.format()));
+			BufferBuilder builder = builders.computeIfAbsent(renderType, (t) -> {
+				usedBuffers.add(buffer);
+				return new BufferBuilder(buffer.getBuffer(), renderType.mode(), renderType.format());
+			});
 
 			// Use duplicate vertices to break up triangle strips
 			// https://developer.apple.com/library/archive/documentation/3DDrawing/Conceptual/OpenGLES_ProgrammingGuide/Art/degenerate_triangle_strip_2x.png
@@ -114,13 +119,24 @@ public class SegmentedBufferBuilder implements MemoryTrackingBuffer {
 		}
 
 		buffers.clear();
+		usedBuffers.clear();
+	}
+
+	public void clearUsedBuffers() {
+		for (ByteBufferBuilderHolder buffer : usedBuffers) {
+			buffer.getBuffer().clear();
+		}
+
+		usedBuffers.clear();
 	}
 
 	public void clearBuffers(int clearTime) {
+		usedBuffers.clear();
 		buffers.values().removeIf(b -> b.deleteOrClear(clearTime));
 	}
 
 	public void lastDitchAttempt() {
+		usedBuffers.clear();
 		// JUST REMOVE ANYTHING UNDER 500MS
 		buffers.values().removeIf(b -> b.delete(500));
 	}
