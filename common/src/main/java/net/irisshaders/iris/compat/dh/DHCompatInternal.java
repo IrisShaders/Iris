@@ -179,7 +179,7 @@ public class DHCompatInternal implements AutoCloseable {
 		var camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
 		try (var batch = program.beginBatch()) {
 			for (int i = 0; i < buffers.size(); i++) {
-				var container = buffers.get(i);
+				var container = buffers.get(opaque ? i : buffers.size() - 1 - i);
 				var origin = container.getMinCornerBlockPos();
 				this.modelOffset.set((float) (origin.x - camera.x), (float) (origin.y - camera.y),
 					(float) (origin.z - camera.z));
