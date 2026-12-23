@@ -23,6 +23,7 @@ import java.util.function.Function;
 
 public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSource implements MemoryTrackingBuffer, Groupable, WrappingMultiBufferSource {
 	private static final int NUM_BUFFERS = 32;
+	private static final long FULL_CLEAR_INTERVAL = 1000;
 
 	private final RenderOrderManager renderOrderManager;
 	private final SegmentedBufferBuilder[] builders;
@@ -38,6 +39,8 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	private int renderTypes;
 	private Function<RenderType, RenderType> wrappingFunction = null;
 	private boolean isReady;
+	private boolean needsFlush;
+	private long lastFullClear;
 	private List<RenderType> renderOrder = new ArrayList<>();
 
 	public FullyBufferedMultiBufferSource() {
@@ -66,6 +69,7 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	@Override
 	public VertexConsumer getBuffer(RenderType renderType) {
 		removeReady();
+		needsFlush = true;
 
 		if (wrappingFunction != null) {
 			renderType = wrappingFunction.apply(renderType);
@@ -130,6 +134,8 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 
 	@Override
 	public void endBatch() {
+		if (!needsFlush && !isReady) return;
+
 		ProfilerFiller profiler = Minecraft.getInstance().getProfiler();
 
 		if (!isReady) readyUp();
@@ -156,15 +162,26 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 		}
 		ImmediateState.mergeRendering = false;
 
-		int targetClearTime = getTargetClearTime();
+		long time = System.currentTimeMillis();
 
-		for (SegmentedBufferBuilder builder : builders) {
-			builder.clearBuffers(targetClearTime);
+		// Looking for expired buffers walks all of them, so don't do it on every flush.
+		if (time - lastFullClear > FULL_CLEAR_INTERVAL) {
+			lastFullClear = time;
+			int targetClearTime = getTargetClearTime();
+
+			for (SegmentedBufferBuilder builder : builders) {
+				builder.clearBuffers(targetClearTime);
+			}
+		} else {
+			for (SegmentedBufferBuilder builder : builders) {
+				builder.clearUsedBuffers();
+			}
 		}
 
 		profiler.popPush("reset");
 
 		removeReady();
+		needsFlush = false;
 
 		profiler.pop();
 	}
