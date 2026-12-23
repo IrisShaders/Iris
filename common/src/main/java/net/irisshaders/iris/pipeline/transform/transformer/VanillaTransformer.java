@@ -64,6 +64,9 @@ public class VanillaTransformer {
 			// See https://github.com/IrisShaders/Iris/issues/1149
 			root.rename("gl_MultiTexCoord2", "gl_MultiTexCoord1");
 			tree.parseAndInjectNode(t, ASTInjectionPoint.BEFORE_DECLARATIONS, "in float iris_LineWidth;");
+			if (parameters.inputs.isPoints()) {
+				tree.prependMainFunctionBody(t, "gl_PointSize = iris_LineWidth;");
+			}
 
 			if (parameters.inputs.hasTex() && !parameters.isClouds()) {
 				root.replaceReferenceExpressions(t, "gl_MultiTexCoord0", "vec4(iris_UV0, 0.0, 1.0)");
