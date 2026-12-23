@@ -79,6 +79,7 @@ public class StandardMacros {
 			define(standardDefines, "DISTANT_HORIZONS_TEXTURES");
 			define(standardDefines, "DISTANT_HORIZONS_BLOCK_IDS");
 			define(standardDefines, "DISTANT_HORIZONS_RENDER_PASS");
+			define(standardDefines, "DISTANT_HORIZONS_MODEL_UV");
 		}
 
 		if (IrisPlatformHelpers.getInstance().isModLoaded("continuity")) {
