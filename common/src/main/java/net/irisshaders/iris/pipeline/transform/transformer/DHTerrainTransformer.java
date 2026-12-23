@@ -5,20 +5,20 @@ import io.github.douira.glsl_transformer.ast.node.expression.ReferenceExpression
 import io.github.douira.glsl_transformer.ast.node.expression.binary.ArrayAccessExpression;
 import io.github.douira.glsl_transformer.ast.node.expression.binary.AssignmentExpression;
 import io.github.douira.glsl_transformer.ast.node.expression.unary.MemberAccessExpression;
-import io.github.douira.glsl_transformer.ast.node.type.qualifier.StorageQualifier;
 import io.github.douira.glsl_transformer.ast.query.Root;
 import io.github.douira.glsl_transformer.ast.print.ASTPrinter;
 import io.github.douira.glsl_transformer.ast.print.PrintType;
 import io.github.douira.glsl_transformer.ast.transform.ASTInjectionPoint;
 import io.github.douira.glsl_transformer.ast.transform.ASTParser;
 import io.github.douira.glsl_transformer.util.Type;
+import net.irisshaders.iris.compat.dh.IrisDhRenderDefinition;
 import net.irisshaders.iris.gl.shader.ShaderType;
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 import net.irisshaders.iris.pipeline.transform.parameter.Parameters;
+import net.irisshaders.iris.shaderpack.preprocessor.JcppProcessor;
 
+import java.util.List;
 import java.util.Map;
-
-import static net.irisshaders.iris.pipeline.transform.transformer.CommonTransformer.addIfNotExists;
 
 public class DHTerrainTransformer {
 	public static void transform(ASTParser t, TranslationUnit tree, Root root, Parameters parameters) {
@@ -128,7 +128,7 @@ public class DHTerrainTransformer {
 	public static void injectVertInit(ASTParser t, TranslationUnit tree, Root root, Parameters parameters) {
 		tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_FUNCTIONS,
 			// translated from sodium's chunk_vertex.glsl
-			"vec3 _vert_position;", "vec2 _vert_tex_light_coord;", "int dhMaterialId;", "vec4 _vert_color;", "vec3 _vert_normal;",
+			"vec3 _vert_position;", "vec2 _vert_tex_light_coord;", "int dhMaterialId;", "int dhBlockId;", "vec4 _vert_color;", "vec3 _vert_normal;",
 			"const float mircoOffset = 0.01;", "uniform vec3 modelOffset;",
 			"const vec3 irisNormals[6] = vec3[](vec3(0,-1,0),vec3(0,1,0),vec3(0,0,-1),vec3(0,0,1),vec3(-1,0,0),vec3(1,0,0));",
 			"""
@@ -141,14 +141,12 @@ public class DHTerrainTransformer {
 				    return normalize(normal);
 				}
 				""",
-			"void _vert_init() {" + "    uint meta = vPosition.a;\n" + "uint mirco = (meta & 0xFF00u) >> 8u; // mirco offset which is a xyz 2bit value\n" + "    // 0b00 = no offset\n" + "    // 0b01 = positive offset\n" + "    // 0b11 = negative offset\n" + "    // format is: 0b00zzyyxx\n" + "    float mx = (mirco & 1u)!=0u ? mircoOffset : 0.0;\n" + "    mx = (mirco & 2u)!=0u ? -mx : mx;\n" + "    float my = (mirco & 4u)!=0u ? mircoOffset : 0.0;\n" + "    my = (mirco & 8u)!=0u ? -my : my;\n" + "    float mz = (mirco & 16u)!=0u ? mircoOffset : 0.0;\n" + "    mz = (mirco & 32u)!=0u ? -mz : mz;\n" + "        uint lights = meta & 0xFFu;\n" + "vec3 position = vec3(vPosition.xyz) + vec3(irisOffsetData.xyz) / 256.0;" + "if ((irisOffsetData.w & 1u) != 0u) { position -= vec3(greaterThan(vPosition.xyz, uvec3(32767u))) * 65536.0; }" + "_vert_position = position + vec3(mx, my, mz);" +
-				"_vert_normal = (irisOffsetData.w & 1u) != 0u && mirco == 0u ? iris_decodeDhNormal(irisUvNormal.zw) : irisNormals[irisExtra.y];" +
-				"dhMaterialId = int(irisExtra.x);" + "_vert_tex_light_coord = vec2((float(lights/16u)+0.5) / 16.0, (mod(float(lights), 16.0)+0.5) / 16.0);" + "iris_vBlockPos = position;" + "iris_ModelUv = vec2(irisUvNormal.xy) / 255.0;" + "iris_UsesModelUv = irisOffsetData.w & 1u;" + "iris_TexId =  uvec2(irisExtra.z | (irisExtra.w << 8u), irisExtra.y);" + "_vert_color = iris_color; }");
-		addIfNotExists(root, t, tree, "iris_color", Type.F32VEC4, StorageQualifier.StorageType.IN);
-		addIfNotExists(root, t, tree, "vPosition", Type.U32VEC4, StorageQualifier.StorageType.IN);
-		addIfNotExists(root, t, tree, "irisExtra", Type.U32VEC4, StorageQualifier.StorageType.IN);
-		addIfNotExists(root, t, tree, "irisOffsetData", Type.U32VEC4, StorageQualifier.StorageType.IN);
-		addIfNotExists(root, t, tree, "irisUvNormal", Type.U32VEC4, StorageQualifier.StorageType.IN);
+			"void _vert_init() {" + "    DhVertex dhVertex = dh_decodeVertex(gl_VertexID);\n" + "    uint meta = dhVertex.meta;\n" + "uint mirco = (meta & 0xFF00u) >> 8u; // mirco offset which is a xyz 2bit value\n" + "    // 0b00 = no offset\n" + "    // 0b01 = positive offset\n" + "    // 0b11 = negative offset\n" + "    // format is: 0b00zzyyxx\n" + "    float mx = (mirco & 1u)!=0u ? mircoOffset : 0.0;\n" + "    mx = (mirco & 2u)!=0u ? -mx : mx;\n" + "    float my = (mirco & 4u)!=0u ? mircoOffset : 0.0;\n" + "    my = (mirco & 8u)!=0u ? -my : my;\n" + "    float mz = (mirco & 16u)!=0u ? mircoOffset : 0.0;\n" + "    mz = (mirco & 32u)!=0u ? -mz : mz;\n" + "        uint lights = meta & 0xFFu;\n" + "vec3 position = dhVertex.position;" + "_vert_position = position + vec3(mx, my, mz);" +
+				"_vert_normal = (dhVertex.flags & DH_MODEL_UV_FLAG) != 0u && mirco == 0u ? iris_decodeDhNormal(uvec2(dhVertex.packedNormal & 0xFFu, dhVertex.packedNormal >> 8u)) : irisNormals[dhVertex.normalIndex];" +
+				"dhMaterialId = int(dhVertex.material);" + "dhBlockId = int(dhVertex.blockId) - 1;" + "_vert_tex_light_coord = vec2((float(lights/16u)+0.5) / 16.0, (mod(float(lights), 16.0)+0.5) / 16.0);" + "iris_vBlockPos = position;" + "iris_ModelUv = dhVertex.modelUv;" + "iris_UsesModelUv = dhVertex.flags & DH_MODEL_UV_FLAG;" + "iris_TexId =  uvec2(dhVertex.textureTileId, dhVertex.normalIndex);" + "_vert_color = dhVertex.color; }");
+		String decodeSource = JcppProcessor.glslPreprocessSource(IrisDhRenderDefinition.getTerrainDecodeShaderSource(), List.of());
+		var decodeTree = new ASTParser().parseTranslationUnit(root, decodeSource);
+		tree.injectNodes(ASTInjectionPoint.BEFORE_FUNCTIONS, List.copyOf(decodeTree.getChildren()));
 		tree.prependMainFunctionBody(t, "_vert_init();");
 	}
 
