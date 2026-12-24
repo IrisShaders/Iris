@@ -1,7 +1,9 @@
 package net.irisshaders.iris.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.pathways.ResourcePackTextRenderer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -100,7 +102,8 @@ public abstract class MixinModelViewBobbing {
 	@Redirect(method = "renderLevel",
 		at = @At(value = "INVOKE",
 			target = "Lorg/joml/Matrix4f;rotation(Lorg/joml/Quaternionfc;)Lorg/joml/Matrix4f;", remap = false))
-	private Matrix4f iris$applyBobbingToModelView(Matrix4f instance, Quaternionfc quat, DeltaTracker deltaTracker) {
+	private Matrix4f iris$applyBobbingToModelView(Matrix4f instance, Quaternionfc quat, DeltaTracker deltaTracker,
+		@Local(ordinal = 0) Matrix4f projection) {
 		if (!areShadersOn) {
 			instance.rotation(quat);
 
@@ -135,8 +138,20 @@ public abstract class MixinModelViewBobbing {
 			instance.rotate(-n, vector3f);
 		}
 
+		ResourcePackTextRenderer.getInstance().beginLevel(projection, instance, quat);
+
 		instance.rotate(quat);
 
 		return instance;
+	}
+
+	@Inject(method = "renderLevel",
+		at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V",
+			shift = At.Shift.AFTER))
+	private void iris$drawResourcePackText(DeltaTracker deltaTracker, CallbackInfo ci) {
+		if (areShadersOn) {
+			ResourcePackTextRenderer.getInstance().endLevel();
+		}
 	}
 }
