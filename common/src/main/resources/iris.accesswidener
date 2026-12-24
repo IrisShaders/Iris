@@ -30,3 +30,6 @@ accessible field net/minecraft/client/renderer/rendertype/RenderSetup pipeline L
 accessible method net/minecraft/client/renderer/rendertype/RenderType create (Ljava/lang/String;Lnet/minecraft/client/renderer/rendertype/RenderSetup;)Lnet/minecraft/client/renderer/rendertype/RenderType;
 accessible method net/minecraft/client/renderer/rendertype/RenderType <init> (Ljava/lang/String;Lnet/minecraft/client/renderer/rendertype/RenderSetup;)V
 accessible method net/minecraft/client/renderer/texture/TextureAtlasSprite isAnimated ()Z
+accessible field net/minecraft/client/renderer/feature/CustomFeatureRenderer$Storage customGeometrySubmits Ljava/util/Map;
+accessible field net/minecraft/client/renderer/feature/NameTagFeatureRenderer$Storage nameTagSubmitsSeethrough Ljava/util/List;
+accessible field net/minecraft/client/renderer/feature/NameTagFeatureRenderer$Storage nameTagSubmitsNormal Ljava/util/List;
