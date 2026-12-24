@@ -8,6 +8,7 @@ import net.irisshaders.iris.gl.texture.DepthBufferFormat;
 import net.irisshaders.iris.gl.texture.DepthCopyStrategy;
 import net.irisshaders.iris.shaderpack.properties.PackDirectives;
 import net.irisshaders.iris.shaderpack.properties.PackRenderTargetDirectives;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector2i;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL30C;
@@ -35,6 +36,11 @@ public class RenderTargets {
 	private boolean fullClearRequired;
 	private boolean translucentDepthDirty;
 	private boolean handDepthDirty;
+	private boolean textDepthDirty;
+
+	// Only created if the text of the level is drawn by ResourcePackTextRenderer
+	private @Nullable DepthTexture textDepth;
+	private @Nullable GlFramebuffer textDepthFb;
 
 	private int cachedDepthBufferVersion;
 	private boolean destroyed;
@@ -72,6 +78,7 @@ public class RenderTargets {
 
 		this.translucentDepthDirty = true;
 		this.handDepthDirty = true;
+		this.textDepthDirty = true;
 	}
 
 	public void destroy() {
@@ -89,6 +96,10 @@ public class RenderTargets {
 
 		noTranslucents.destroy();
 		noHand.destroy();
+
+		if (textDepth != null) {
+			textDepth.destroy();
+		}
 	}
 
 	public int getRenderTargetCount() {
@@ -170,7 +181,7 @@ public class RenderTargets {
 			// based on what I've seen of the spec, though - it seems like deleting a texture
 			// automatically detaches it from its framebuffers.
 			for (GlFramebuffer framebuffer : ownedFramebuffers) {
-				if (framebuffer == noHandDestFb || framebuffer == noTranslucentsDestFb) {
+				if (framebuffer == noHandDestFb || framebuffer == noTranslucentsDestFb || framebuffer == textDepthFb) {
 					// NB: Do not change the depth attachment of these framebuffers
 					// as it is intentionally different
 					continue;
@@ -188,6 +199,7 @@ public class RenderTargets {
 			noHand.resize(newWidth, newHeight, newDepthFormat);
 			this.translucentDepthDirty = true;
 			this.handDepthDirty = true;
+			this.textDepthDirty = true;
 		}
 
 		if (sizeChanged) {
@@ -228,6 +240,29 @@ public class RenderTargets {
 			copyStrategy.copy(depthSourceFb, getDepthTexture(), noHandDestFb, noHand.getTextureId(),
 				getCurrentWidth(), getCurrentHeight());
 		}
+	}
+
+	public void copyTextDepth() {
+		if (textDepth == null) {
+			textDepth = new DepthTexture("text depth", cachedWidth, cachedHeight, currentDepthFormat);
+			textDepthFb = createFramebufferWritingToMain(new int[]{0});
+			textDepthFb.addDepthAttachment(textDepth.getTextureId());
+		}
+
+		if (textDepthDirty) {
+			textDepthDirty = false;
+			RenderSystem.bindTexture(textDepth.getTextureId());
+			depthSourceFb.bindAsReadBuffer();
+			IrisRenderSystem.copyTexImage2D(GL20C.GL_TEXTURE_2D, 0, currentDepthFormat.getGlInternalFormat(), 0, 0, cachedWidth, cachedHeight, 0);
+		} else {
+			copyStrategy.copy(depthSourceFb, getDepthTexture(), textDepthFb, textDepth.getTextureId(),
+				getCurrentWidth(), getCurrentHeight());
+		}
+	}
+
+	public void restoreTextDepth() {
+		copyStrategy.copy(textDepthFb, textDepth.getTextureId(), depthSourceFb, getDepthTexture(),
+			getCurrentWidth(), getCurrentHeight());
 	}
 
 	public boolean isFullClearRequired() {

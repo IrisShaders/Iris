@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gl.program.IrisProgramTypes;
 import net.irisshaders.iris.pathways.HandRenderer;
+import net.irisshaders.iris.pathways.ResourcePackTextRenderer;
 import net.irisshaders.iris.pipeline.ShaderRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPhase;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
@@ -25,6 +26,7 @@ import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceProvider;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -368,7 +370,7 @@ public class MixinGameRenderer {
 	private static void iris$overrideTextBackgroundShader(CallbackInfoReturnable<ShaderInstance> cir) {
 		if (ShadowRenderer.ACTIVE) {
 			override(ShaderKey.SHADOW_TEXT_BG, cir);
-		} else {
+		} else if (shouldOverrideShaders()) {
 			override(ShaderKey.TEXT_BG, cir);
 		}
 	}
@@ -503,5 +505,10 @@ public class MixinGameRenderer {
 		programs.addAll(IrisProgramTypes.TESS_CONTROL.getPrograms().values());
 		programs.addAll(IrisProgramTypes.TESS_EVAL.getPrograms().values());
 		return programs;
+	}
+
+	@Inject(method = "reloadShaders", at = @At("RETURN"))
+	private void iris$onCoreShadersLoaded(ResourceProvider resourceProvider, CallbackInfo ci) {
+		ResourcePackTextRenderer.INSTANCE.onCoreShadersLoaded(Minecraft.getInstance().getResourceManager());
 	}
 }
