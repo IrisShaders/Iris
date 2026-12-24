@@ -58,6 +58,7 @@
     "MixinOptions_Entrypoint",
     "MixinParticleEngine",
     "MixinPreparedRenderType",
+    "MixinShaderManager",
     "MixinShaderManager_Overrides",
     "MixinQuickPlayDev",
     "MixinRenderPass",
