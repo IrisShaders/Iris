@@ -3,6 +3,7 @@ package net.irisshaders.iris.mixin;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.pathways.HandRenderer;
+import net.irisshaders.iris.pathways.ResourcePackTextRenderer;
 import net.irisshaders.iris.samplers.IrisSamplers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,6 +21,7 @@ public class MixinMinecraft_PipelineManagement {
 		Iris.getPipelineManager().destroyPipeline();
 		IrisRenderSystem.destroyRenderer();
 		HandRenderer.closeInstance();
+		ResourcePackTextRenderer.closeInstance();
 		IrisSamplers.closeTerrainSamplers();
 		Iris.getRenderBackend().close();
 	}

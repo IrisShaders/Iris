@@ -22,6 +22,7 @@ import net.irisshaders.iris.helpers.MatrixUtils;
 import net.irisshaders.iris.layer.IsOutlineRenderStateShard;
 import net.irisshaders.iris.layer.OuterWrappedRenderType;
 import net.irisshaders.iris.pathways.HandRenderer;
+import net.irisshaders.iris.pathways.ResourcePackTextRenderer;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPhase;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
@@ -33,6 +34,7 @@ import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
@@ -78,6 +80,9 @@ public abstract class MixinLevelRenderer {
 	@Shadow
 	@Final
 	private CloudRenderer cloudRenderer;
+	@Shadow
+	@Final
+	private SubmitNodeStorage submitNodeStorage;
 	@Unique
 	private boolean warned;
 	@Unique
@@ -165,6 +170,13 @@ public abstract class MixinLevelRenderer {
 			return !pipeline.skipAllRendering();
 		} else {
 			return true;
+		}
+	}
+
+	@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher;prepareFrame(Lnet/minecraft/client/renderer/SubmitNodeStorage;)Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;"))
+	private void iris$takeText(CallbackInfo ci) {
+		if (pipeline instanceof IrisRenderingPipeline) {
+			ResourcePackTextRenderer.getInstance().takeText(this.submitNodeStorage);
 		}
 	}
 
