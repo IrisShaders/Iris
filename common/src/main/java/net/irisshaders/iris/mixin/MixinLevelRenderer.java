@@ -25,6 +25,8 @@ import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.layer.IsOutlineRenderStateShard;
 import net.irisshaders.iris.layer.OuterWrappedRenderType;
 import net.irisshaders.iris.pathways.HandRenderer;
+import net.irisshaders.iris.pathways.ResourcePackTextRenderer;
+import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPhase;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.shadows.frustum.fallback.NonCullingFrustum;
@@ -42,6 +44,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
@@ -101,6 +104,9 @@ public abstract class MixinLevelRenderer {
 	@Shadow
 	@Final
 	private CloudRenderer cloudRenderer;
+	@Shadow
+	@Final
+	private SubmitNodeStorage submitNodeStorage;
 	@Shadow
 	private @Nullable ClientLevel level;
 	private boolean warned;
@@ -162,6 +168,13 @@ public abstract class MixinLevelRenderer {
 		});
 	}
 
+
+	@Inject(method = { MojLambdas.RENDER_MAIN_PASS, NeoLambdas.NEO_RENDER_MAIN_PASS }, require = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher;renderSolidFeatures()V"))
+	private void iris$takeText(CallbackInfo ci) {
+		if (pipeline instanceof IrisRenderingPipeline) {
+			ResourcePackTextRenderer.getInstance().takeText(this.submitNodeStorage);
+		}
+	}
 
 	// Inject a bit early so that we can end our rendering before mods like VoxelMap (which inject at RETURN)
 	// render their waypoint beams.

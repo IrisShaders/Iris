@@ -54,6 +54,7 @@
     "MixinModelViewBobbing",
     "MixinOptions_Entrypoint",
     "MixinParticleEngine",
+    "MixinShaderManager",
     "MixinShaderManager_Overrides",
     "MixinQuickPlayDev",
     "MixinRenderPass",
