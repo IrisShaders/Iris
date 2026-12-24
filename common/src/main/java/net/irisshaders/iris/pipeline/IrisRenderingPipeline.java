@@ -1081,6 +1081,17 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 		RenderSystem.setShader(GameRenderer::getPositionShader);
 	}
 
+	/**
+	 * Keeps the current depth of the level, until {@link #restoreTextDepth()} brings it back.
+	 */
+	public void copyTextDepth() {
+		renderTargets.copyTextDepth();
+	}
+
+	public void restoreTextDepth() {
+		renderTargets.restoreTextDepth();
+	}
+
 	@Override
 	public void finalizeLevelRendering() {
 		isRenderingWorld = false;

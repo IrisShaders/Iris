@@ -2,7 +2,7 @@
 
 Or, "why don't my custom shaders work when a shader pack is active?"
 
-Executive Summary: Custom shaders added by mods or resource packs are ignored by Iris when an Iris shader pack is loaded. Mods and resource packs using custom shader behavior / vertex formats are extremely difficult to accomodate within Iris.
+Executive Summary: Custom shaders added by mods or resource packs are ignored by Iris when an Iris shader pack is loaded, except for [text shaders sent by servers](#the-exception-text-shaders-sent-by-servers). Mods and resource packs using custom shader behavior / vertex formats are extremely difficult to accomodate within Iris.
 
 This issue thread also has useful information: https://github.com/IrisShaders/Iris/issues/1042
 
@@ -27,6 +27,22 @@ Critically, these custom shader programs allow shader packs to implement many cu
 What happens when both a resource pack provides a custom shader program for a given piece of content & a shader pack provides a custom core shader program for that same content? There's a problem: both shader programs are provided as complete shader programs that take vertices and other inputs, and produce color outputs.
 
 Given two arbitrary shader programs, there's no general sensible algorithm to "merge" them into a program that combines the behavior of both shader programs. Even writing out that previous sentence in a way that makes sense is difficult, because such a concept doesn't exist in computer science.
+
+
+## The exception: text shaders sent by servers
+
+Text is the one kind of content where the two shader programs don't have to be merged. It is still readable without the lighting of a shader pack, so it can be left out of the world and drawn on top of the shader pack's final image instead.
+
+Iris does this if a text shader (any `shaders/core/rendertype_text*` file) comes from the resource pack of a server (or from the one bundled with a singleplayer world). It applies to all text in the world, such as signs, name tags and text displays. Maps in item frames are included as well, because Minecraft draws them with the text shaders. The shader gets the same inputs as it does without a shader pack, so animated text and screen overlays work without any changes.
+
+There are some differences to vanilla:
+
+- Translucent things in front of the text, such as water, stained glass, clouds and some particles, don't tint it. Items and block displays of stained glass hide it completely.
+- Screen overlays and see-through text also cover the player's hand.
+- The effects of the shader pack, such as its fog and bloom, don't apply to the text.
+- Some shader packs render the world at a lower resolution, and only use a part of the depth buffer. Iris can't know about that, so blocks don't hide text correctly with these shader packs.
+
+Resource packs that players select themselves are still ignored. Many of them replace the text shaders, but only to change the color of text in menus.
 
 
 ## Conclusion

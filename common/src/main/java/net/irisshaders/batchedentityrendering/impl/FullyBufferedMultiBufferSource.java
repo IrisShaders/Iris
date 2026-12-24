@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.profiling.ProfilerFiller;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,6 +39,7 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	private int renderTypes;
 	private Function<RenderType, RenderType> wrappingFunction = null;
 	private boolean isReady;
+	private @Nullable FullyBufferedMultiBufferSource textBufferSource;
 	private List<RenderType> renderOrder = new ArrayList<>();
 
 	public FullyBufferedMultiBufferSource() {
@@ -63,8 +65,32 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 		return x / 1024L / 1024L;
 	}
 
+	/**
+	 * Sets the buffer source that gets all text from now on, or null to keep the text in this one. The text is passed on in the form that
+	 * vanilla draws it: without wrapped RenderTypes, and without extended vertex formats.
+	 */
+	public void setTextBufferSource(@Nullable FullyBufferedMultiBufferSource textBufferSource) {
+		this.textBufferSource = textBufferSource;
+	}
+
 	@Override
 	public VertexConsumer getBuffer(RenderType renderType) {
+		if (textBufferSource != null) {
+			RenderType unwrapped = renderType;
+
+			while (unwrapped instanceof WrappableRenderType) {
+				unwrapped = ((WrappableRenderType) unwrapped).unwrap();
+			}
+
+			if (unwrapped instanceof TextRenderType text && text.isText()) {
+				ImmediateState.skipExtension.set(true);
+				VertexConsumer buffer = textBufferSource.getBuffer(unwrapped);
+				ImmediateState.skipExtension.set(false);
+
+				return buffer;
+			}
+		}
+
 		removeReady();
 
 		if (wrappingFunction != null) {
@@ -279,16 +305,28 @@ public class FullyBufferedMultiBufferSource extends MultiBufferSource.BufferSour
 	@Override
 	public void startGroup() {
 		renderOrderManager.startGroup();
+
+		if (textBufferSource != null) {
+			textBufferSource.startGroup();
+		}
 	}
 
 	@Override
 	public boolean maybeStartGroup() {
+		if (textBufferSource != null) {
+			textBufferSource.maybeStartGroup();
+		}
+
 		return renderOrderManager.maybeStartGroup();
 	}
 
 	@Override
 	public void endGroup() {
 		renderOrderManager.endGroup();
+
+		if (textBufferSource != null) {
+			textBufferSource.endGroup();
+		}
 	}
 
 	@Override
