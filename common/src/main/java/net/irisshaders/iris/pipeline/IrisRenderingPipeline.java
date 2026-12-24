@@ -1097,6 +1097,13 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 		DHCompat.renderLodPass(true);
 	}
 
+	/**
+	 * @return the depth of the level before anything translucent was drawn
+	 */
+	public GpuTexture getOpaqueDepthTexture() {
+		return renderTargets.getDepthTextureNoTranslucents();
+	}
+
 	@Override
 	public void finalizeLevelRendering() {
 		isRenderingWorld = false;
