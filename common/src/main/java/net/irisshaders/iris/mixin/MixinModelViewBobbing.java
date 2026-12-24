@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.pathways.ResourcePackTextRenderer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -89,9 +90,14 @@ public abstract class MixinModelViewBobbing {
 		CameraRenderState cameraRenderState, GpuBufferSlice gpuBufferSlice, Vector4f vector4f, boolean b, boolean x,
 		Operation<Void> original) {
 		if (areShadersOn) {
+			ResourcePackTextRenderer.getInstance().beginLevel(cameraRenderState, bobStack);
 			cameraRenderState.viewRotationMatrix.mulLocal(bobStack); // need `bob * modelView` not `modelView * bob`
 		}
 
 		original.call(instance, graphicsResourceAllocator, y, cameraRenderState, gpuBufferSlice, vector4f, b, x);
+
+		if (areShadersOn) {
+			ResourcePackTextRenderer.getInstance().endLevel(graphicsResourceAllocator);
+		}
 	}
 }
