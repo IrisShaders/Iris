@@ -62,8 +62,8 @@ side = "CLIENT"
 [[dependencies.iris]]
 modId = "distanthorizons"
 type = "incompatible"
-reason = "This version of Iris requires Distant Horizons 3.4.2 or newer."
-versionRange = "(,3.4.2)"
+reason = "This version of Iris requires Distant Horizons 3.5.0 or newer."
+versionRange = "(,3.5.0)"
 ordering = "NONE"
 side = "CLIENT"
 
