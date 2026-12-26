@@ -100,7 +100,7 @@ public class DHGenericTransformer {
 	public static void injectVertInit(ASTParser t, TranslationUnit tree, Root root, Parameters parameters) {
 		tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_FUNCTIONS,
 			// translated from sodium's chunk_vertex.glsl
-			"vec3 _vert_position;", "vec2 _vert_tex_light_coord;", "int dhMaterialId;", "int dhBlockId;", "vec2 dhModelUv;", "vec4 _vert_color;", "vec3 _vert_normal;",
+			"vec3 _vert_position;", "vec2 _vert_tex_light_coord;", "int dhMaterialId;", "int dhBlockId;", "vec2 dhModelUv;", "bool dhIsBlockModel;", "vec4 _vert_color;", "vec3 _vert_normal;",
 			"uniform vec3 modelOffset;", "uniform int uSkyLight;", "uniform int uBlockLight;",
 			"const vec3 irisNormals[6] = vec3[](vec3(0,0,-1),vec3(0,0,1),vec3(-1,0,0),vec3(1,0,0),vec3(0,-1,0),vec3(0,1,0));", """
 				void _vert_init() {
@@ -112,6 +112,7 @@ public class DHGenericTransformer {
 				     dhMaterialId = aMaterial;
 				     dhBlockId = -1;
 				     dhModelUv = vec2(0.0);
+				     dhIsBlockModel = false;
 				     _vert_color = iris_color;
 				     }
 				""");
