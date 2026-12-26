@@ -128,7 +128,7 @@ public class DHTerrainTransformer {
 	public static void injectVertInit(ASTParser t, TranslationUnit tree, Root root, Parameters parameters) {
 		tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_FUNCTIONS,
 			// translated from sodium's chunk_vertex.glsl
-			"vec3 _vert_position;", "vec2 _vert_tex_light_coord;", "int dhMaterialId;", "int dhBlockId;", "vec2 dhModelUv;", "vec4 _vert_color;", "vec3 _vert_normal;",
+			"vec3 _vert_position;", "vec2 _vert_tex_light_coord;", "int dhMaterialId;", "int dhBlockId;", "vec2 dhModelUv;", "bool dhIsBlockModel;", "vec4 _vert_color;", "vec3 _vert_normal;",
 			"const float mircoOffset = 0.01;", "uniform vec3 modelOffset;",
 			"const vec3 irisNormals[6] = vec3[](vec3(0,-1,0),vec3(0,1,0),vec3(0,0,-1),vec3(0,0,1),vec3(-1,0,0),vec3(1,0,0));",
 			"""
@@ -142,7 +142,8 @@ public class DHTerrainTransformer {
 				}
 				""",
 			"void _vert_init() {" + "    DhVertex dhVertex = dh_decodeVertex(gl_VertexID);\n" + "    uint meta = dhVertex.meta;\n" + "uint mirco = (meta & 0xFF00u) >> 8u; // mirco offset which is a xyz 2bit value\n" + "    // 0b00 = no offset\n" + "    // 0b01 = positive offset\n" + "    // 0b11 = negative offset\n" + "    // format is: 0b00zzyyxx\n" + "    float mx = (mirco & 1u)!=0u ? mircoOffset : 0.0;\n" + "    mx = (mirco & 2u)!=0u ? -mx : mx;\n" + "    float my = (mirco & 4u)!=0u ? mircoOffset : 0.0;\n" + "    my = (mirco & 8u)!=0u ? -my : my;\n" + "    float mz = (mirco & 16u)!=0u ? mircoOffset : 0.0;\n" + "    mz = (mirco & 32u)!=0u ? -mz : mz;\n" + "        uint lights = meta & 0xFFu;\n" + "vec3 position = dhVertex.position;" + "_vert_position = position + vec3(mx, my, mz);" +
-				"_vert_normal = (dhVertex.flags & DH_MODEL_UV_FLAG) != 0u && mirco == 0u ? iris_decodeDhNormal(uvec2(dhVertex.packedNormal & 0xFFu, dhVertex.packedNormal >> 8u)) : irisNormals[dhVertex.normalIndex];" +
+				"dhIsBlockModel = (dhVertex.flags & DH_MODEL_UV_FLAG) != 0u && mirco == 0u;" +
+				"_vert_normal = dhIsBlockModel ? iris_decodeDhNormal(uvec2(dhVertex.packedNormal & 0xFFu, dhVertex.packedNormal >> 8u)) : irisNormals[dhVertex.normalIndex];" +
 				"dhMaterialId = int(dhVertex.material);" + "dhBlockId = int(dhVertex.blockId) - 1;" + "dhModelUv = dhVertex.modelUv;" + "_vert_tex_light_coord = vec2((float(lights/16u)+0.5) / 16.0, (mod(float(lights), 16.0)+0.5) / 16.0);" + "iris_vBlockPos = position;" + "iris_ModelUv = dhVertex.modelUv;" + "iris_UsesModelUv = dhVertex.flags & DH_MODEL_UV_FLAG;" + "iris_TexId =  uvec2(dhVertex.textureTileId, dhVertex.normalIndex);" + "_vert_color = dhVertex.color; }");
 		String decodeSource = JcppProcessor.glslPreprocessSource(IrisDhRenderDefinition.getTerrainDecodeShaderSource(), List.of());
 		var decodeTree = new ASTParser().parseTranslationUnit(root, decodeSource);
