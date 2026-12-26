@@ -5,6 +5,7 @@ import net.irisshaders.iris.gl.uniform.UniformHolder;
 import net.irisshaders.iris.gl.uniform.UniformType;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
 import net.irisshaders.iris.layer.GbufferPrograms;
+import net.irisshaders.iris.mixin.texture.SpriteContentsAccessor;
 import net.irisshaders.iris.mixin.texture.TextureAtlasAccessor;
 import net.irisshaders.iris.mixinterface.LocalPlayerInterface;
 import net.irisshaders.iris.pbr.TextureTracker;
@@ -17,8 +18,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -32,6 +38,7 @@ import org.joml.Math;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.joml.Vector4i;
 
@@ -40,6 +47,10 @@ public class CommonUniforms {
 	private static final Vector2i ZERO_VECTOR_2i = new Vector2i();
 	private static final Vector4i ZERO_VECTOR_4i = new Vector4i(0, 0, 0, 0);
 	private static final Vector3d ZERO_VECTOR_3d = new Vector3d();
+	private static final Identifier WATER_STILL = Identifier.withDefaultNamespace("block/water_still");
+
+	private static TextureAtlasSprite waterSprite;
+	private static Vector3f waterAverageColor;
 
 	static {
 		GbufferPrograms.init();
@@ -153,7 +164,33 @@ public class CommonUniforms {
 					updateNotifier)).uniform3d(UniformUpdateFrequency.PER_FRAME, "skyColor", CommonUniforms::getSkyColor)
 			.uniform1f(UniformUpdateFrequency.PER_FRAME, "dhFarPlane", DHCompat::getFarPlane)
 			.uniform1f(UniformUpdateFrequency.PER_FRAME, "dhNearPlane", DHCompat::getNearPlane)
-			.uniform1i(UniformUpdateFrequency.PER_FRAME, "dhRenderDistance", DHCompat::getRenderDistance);
+			.uniform1i(UniformUpdateFrequency.PER_FRAME, "dhRenderDistance", DHCompat::getRenderDistance)
+			.uniform3f(UniformUpdateFrequency.PER_FRAME, "dhWaterAverageColor", CommonUniforms::getWaterAverageColor);
+	}
+
+	private static Vector3f getWaterAverageColor() {
+		var sprite = client.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(WATER_STILL);
+		if (sprite != waterSprite) {
+			waterSprite = sprite;
+			waterAverageColor = getAverageColor(sprite.contents());
+		}
+		return waterAverageColor;
+	}
+
+	private static Vector3f getAverageColor(SpriteContents sprite) {
+		var image = ((SpriteContentsAccessor) sprite).getOriginalImage();
+		var sum = new Vector3f();
+		int visiblePixels = 0;
+		for (int y = 0; y < sprite.height(); y++) {
+			for (int x = 0; x < sprite.width(); x++) {
+				int color = image.getPixel(x, y);
+				if (ARGB.alpha(color) != 0) {
+					sum.add(ARGB.redFloat(color), ARGB.greenFloat(color), ARGB.blueFloat(color));
+					visiblePixels++;
+				}
+			}
+		}
+		return sum.div(Math.max(visiblePixels, 1));
 	}
 
 	private static boolean isOnGround() {

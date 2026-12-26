@@ -10,10 +10,10 @@ import net.minecraft.client.Minecraft;
 import java.nio.ByteBuffer;
 
 public class IrisDhVertexBuffer implements IDhApiVertexBufferWrapper {
-	private final String name;
+	protected final String name;
 	private GpuBuffer vertices;
 	private GpuBuffer indices;
-	private int vertexCount;
+	protected int vertexCount;
 
 	public IrisDhVertexBuffer(String name) {
 		this.name = name;

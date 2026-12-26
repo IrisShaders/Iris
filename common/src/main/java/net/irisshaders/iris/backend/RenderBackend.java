@@ -24,7 +24,7 @@ public interface RenderBackend extends AutoCloseable {
 
 	WorldPassCommands adaptRenderPass(RenderPassBackend pass, RenderPass.RenderArea area);
 
-	public default IrisRenderPass createRenderPass(String name, FramebufferDescription description, List<GpuTextureView> colors,
+	public default WorldPassCommands createRenderPass(String name, FramebufferDescription description, List<GpuTextureView> colors,
 		GpuTextureView depth, Vector2i viewport) {
 		description.validate(colors, depth, viewport);
 		var builder = RenderPassDescriptor.builder(() -> name).withRenderArea(new RenderPass.RenderArea(0, 0, viewport.x, viewport.y));
