@@ -60,6 +60,14 @@ ordering = "NONE"
 side = "CLIENT"
 
 [[dependencies.iris]]
+modId = "distanthorizons"
+type = "incompatible"
+reason = "This version of Iris requires Distant Horizons 3.5.0 or newer."
+versionRange = "(,3.5.0)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.iris]]
 modId = "sodium"
 type = "required"
 reason = "Iris requires Sodium. Please install Sodium 0.6 for Iris to work."

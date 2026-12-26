@@ -1,10 +1,13 @@
 package net.irisshaders.iris.compat.dh;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.enums.config.EDhApiDepthDirection;
 import com.seibel.distanthorizons.api.enums.config.EDhApiDepthRange;
 import com.seibel.distanthorizons.api.enums.config.EDhApiRenderingApi;
 import com.seibel.distanthorizons.api.enums.rendering.EDhApiTerrainVertexFormat;
+import com.seibel.distanthorizons.api.interfaces.block.IDhApiBlockStateWrapper;
+import com.seibel.distanthorizons.api.interfaces.render.IDhApiBlazeTextureWrapper;
 import com.seibel.distanthorizons.api.interfaces.render.IDhApiRenderableBoxGroup;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.AbstractDhApiRenderDefinition;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiAntiAliasRenderer;
@@ -14,6 +17,7 @@ import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiFarFadeR
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiFogRenderer;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiGenericRenderer;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiMetaRenderer;
+import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiModelTable;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiSsaoRenderer;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiTerrainRenderer;
 import com.seibel.distanthorizons.api.interfaces.render.renderDef.IDhApiTestTriangleRenderer;
@@ -26,8 +30,10 @@ import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhAp
 import com.seibel.distanthorizons.api.objects.render.IDebugBox;
 import com.seibel.distanthorizons.coreapi.interfaces.dependencyInjection.IOverrideInjector;
 import net.irisshaders.iris.pipeline.GraphicsBackend;
+import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
 
 public class IrisDhRenderDefinition extends AbstractDhApiRenderDefinition {
+	private static final EDhApiTerrainVertexFormat TERRAIN_VERTEX_FORMAT = EDhApiTerrainVertexFormat.INDEXED_POS_TEXTURE_SIZE_COLORS_OFFSET_BLOCK_MATERIAL_META;
 	private static final IDhApiTerrainContainerUniformBufferWrapper NO_UNIFORMS = new IDhApiTerrainContainerUniformBufferWrapper() {
 		@Override
 		public void tryUpload(IDhApiTerrainBufferContainer bufferContainer) {
@@ -66,7 +72,17 @@ public class IrisDhRenderDefinition extends AbstractDhApiRenderDefinition {
 
 	@Override
 	public EDhApiTerrainVertexFormat getTerrainVertexFormat() {
-		return EDhApiTerrainVertexFormat.POS_META_COLOR_MATERIAL_NORMAL_TEXTURE_OFFSET;
+		return TERRAIN_VERTEX_FORMAT;
+	}
+
+	public static String getTerrainDecodeShaderSource() {
+		return DhApi.Delayed.renderProxy.getTerrainDecodeShaderSource(TERRAIN_VERTEX_FORMAT);
+	}
+
+	@Override
+	public int getBlockId(IDhApiBlockStateWrapper blockState) {
+		var blockStateIds = WorldRenderingSettings.INSTANCE.getBlockStateIds();
+		return blockStateIds == null ? 0 : blockStateIds.getInt(blockState.getWrappedMcObject()) + 1;
 	}
 
 	private final IDhApiTerrainRenderer terrainRenderer = (params, opaque, buffers) -> {
@@ -109,6 +125,28 @@ public class IrisDhRenderDefinition extends AbstractDhApiRenderDefinition {
 
 		@Override
 		public void endRenderBatch(DhApiRenderParam params) {
+		}
+	};
+
+	private final IDhApiBlazeTextureWrapper depthTexture = new IDhApiBlazeTextureWrapper() {
+		@Override
+		public String getName() {
+			return "DH depth (Iris)";
+		}
+
+		@Override
+		public int getWidth() {
+			return DHCompatInternal.current().getDepthTexture(false).getWidth(0);
+		}
+
+		@Override
+		public int getHeight() {
+			return DHCompatInternal.current().getDepthTexture(false).getHeight(0);
+		}
+
+		@Override
+		public Object getWrappedMcObject() {
+			return new Object[] {DHCompatInternal.current().getDepthTexture(false).texture()};
 		}
 	};
 
@@ -163,6 +201,17 @@ public class IrisDhRenderDefinition extends AbstractDhApiRenderDefinition {
 	}
 
 	@Override
+	public IDhApiModelTable getModelTableWrapper() {
+		return IrisDhModelTable.INSTANCE;
+	}
+
+	@Override
+	public IDhApiBlazeTextureWrapper getDepthTextureWrapper() {
+		var compat = DHCompatInternal.current();
+		return compat == null || compat.incompatiblePack() ? null : this.depthTexture;
+	}
+
+	@Override
 	public IDhApiSsaoRenderer getSsaoRenderer() {
 		return params -> {
 		};
@@ -205,7 +254,7 @@ public class IrisDhRenderDefinition extends AbstractDhApiRenderDefinition {
 
 	@Override
 	public IDhApiVertexBufferWrapper createVboWrapper(String name) {
-		return new IrisDhVertexBuffer(name);
+		return new IrisDhTerrainBuffer(name);
 	}
 
 	@Override
