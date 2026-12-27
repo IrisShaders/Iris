@@ -40,6 +40,7 @@ public class VulkanSamplerHeap implements AutoCloseable {
 	private VulkanStorageBuffer mipmapCounter;
 	private int mipmapCounterIndex;
 	private final Frame[] frames = new Frame[VulkanHeapLayout.FRAMES_IN_FLIGHT];
+	private long emptySet;
 	private long setLayout;
 	private long graphicsLayout;
 	private long computeLayout;
@@ -62,18 +63,19 @@ public class VulkanSamplerHeap implements AutoCloseable {
 			this.computeLayout = this.createPipelineLayout(VK10.VK_SHADER_STAGE_COMPUTE_BIT, stack);
 			var sizes = VkDescriptorPoolSize.calloc(types.length, stack);
 			for (int i = 0; i < types.length; i++) {
-				sizes.get(i).type(types[i]).descriptorCount(counts[i] * frames.length);
+				sizes.get(i).type(types[i]).descriptorCount(counts[i] * (frames.length + 1));
 			}
 			check(VK10.vkCreateDescriptorPool(this.device, VkDescriptorPoolCreateInfo.calloc(stack).sType$Default()
-				.flags(VK12.VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT).maxSets(frames.length).pPoolSizes(sizes), null, handle),
+				.flags(VK12.VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT).maxSets(frames.length + 1).pPoolSizes(sizes), null, handle),
 				"create global heap pool");
 			this.pool = handle.get(0);
-			var sets = stack.mallocLong(frames.length);
-			var layouts = stack.mallocLong(frames.length);
-			for (int i = 0; i < frames.length; i++) layouts.put(i, this.setLayout);
+			var sets = stack.mallocLong(frames.length + 1);
+			var layouts = stack.mallocLong(frames.length + 1);
+			for (int i = 0; i <= frames.length; i++) layouts.put(i, this.setLayout);
 			check(VK10.vkAllocateDescriptorSets(this.device, VkDescriptorSetAllocateInfo.calloc(stack).sType$Default()
 				.descriptorPool(this.pool).pSetLayouts(layouts), sets), "allocate frame heaps");
 			for (int i = 0; i < frames.length; i++) this.frames[i] = new Frame(sets.get(i));
+			this.emptySet = sets.get(frames.length);
 			this.mipmapCounter = new VulkanStorageBuffer(device, "Iris mipmap counter", 4, null);
 			this.mipmapCounterIndex = this.addBuffer(this.mipmapCounter::slice);
 		} catch (RuntimeException | Error failure) {
@@ -147,7 +149,7 @@ public class VulkanSamplerHeap implements AutoCloseable {
 			Math.min(Integer.toUnsignedLong(indexing.maxPerStageDescriptorUpdateAfterBindStorageBuffers()),
 				Integer.toUnsignedLong(indexing.maxDescriptorSetUpdateAfterBindStorageBuffers())));
 		long resources = Math.min(Integer.toUnsignedLong(indexing.maxPerStageUpdateAfterBindResources()) - draw,
-			Integer.toUnsignedLong(indexing.maxUpdateAfterBindDescriptorsInAllPools()) / VulkanHeapLayout.FRAMES_IN_FLIGHT);
+			Integer.toUnsignedLong(indexing.maxUpdateAfterBindDescriptorsInAllPools()) / (VulkanHeapLayout.FRAMES_IN_FLIGHT + 1));
 		long sampledImages = Math.min(Integer.toUnsignedLong(indexing.maxPerStageDescriptorUpdateAfterBindSampledImages()),
 			Integer.toUnsignedLong(indexing.maxDescriptorSetUpdateAfterBindSampledImages())) - draw;
 		// WHY DOES THIS LIMIT EXIST???
@@ -191,10 +193,13 @@ public class VulkanSamplerHeap implements AutoCloseable {
 		var frame = this.frame();
 		frame.flushDescriptors();
 		try (var stack = MemoryStack.stackPush()) {
-			var sets = stack.longs(frame.set);
+			if (bindPoint == VK10.VK_PIPELINE_BIND_POINT_GRAPHICS) {
+				// minecraft pushes its descriptors into set 0. nvidia then ignores a rebind of the set we had there before, unless another one comes first
+				VK10.vkCmdBindDescriptorSets(command, bindPoint, this.graphicsLayout, VulkanHeapLayout.DESCRIPTOR_SET, stack.longs(this.emptySet), null);
+			}
 			VK10.vkCmdBindDescriptorSets(command, bindPoint,
 				bindPoint == VK10.VK_PIPELINE_BIND_POINT_GRAPHICS ? this.graphicsLayout : this.computeLayout,
-				VulkanHeapLayout.DESCRIPTOR_SET, sets, null);
+				VulkanHeapLayout.DESCRIPTOR_SET, stack.longs(frame.set), null);
 		}
 	}
 
