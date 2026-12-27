@@ -42,6 +42,7 @@ public class DHCompatInternal implements AutoCloseable {
 	private GpuTextureView opaqueDepthView;
 	private int skyLight;
 	private int blockLight;
+	private int renderPass;
 	private boolean closed;
 
 	public DHCompatInternal(IrisRenderingPipeline pipeline, boolean renderShadows) {
@@ -76,6 +77,12 @@ public class DHCompatInternal implements AutoCloseable {
 
 	public static boolean hasRenderingEnabled() {
 		return DhApi.Delayed.configs != null && DhApi.Delayed.configs.graphics().renderingEnabled().getValue();
+	}
+
+	public static void clearRenderDataCache() {
+		if (DhApi.Delayed.renderProxy != null) {
+			DhApi.Delayed.renderProxy.clearRenderDataCache();
+		}
 	}
 
 	public static int getRenderDistance() {
@@ -152,6 +159,7 @@ public class DHCompatInternal implements AutoCloseable {
 		if (program == null) {
 			return;
 		}
+		this.renderPass = pass == EDhApiTerrainRenderPass.OPAQUE ? 0 : pass == EDhApiTerrainRenderPass.OPAQUE_WITHOUT_SSAO ? 1 : 2;
 		if (!opaque && !shadow) {
 			RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(this.depth, this.opaqueDepth, 0, 0, 0, 0, 0,
 				this.depthView.getWidth(0), this.depthView.getHeight(0));
@@ -171,7 +179,7 @@ public class DHCompatInternal implements AutoCloseable {
 		var camera = Minecraft.getInstance().gameRenderer.mainCamera().position();
 		try (var batch = program.beginBatch()) {
 			for (int i = 0; i < buffers.size(); i++) {
-				var container = buffers.get(i);
+				var container = buffers.get(opaque ? i : buffers.size() - 1 - i);
 				var origin = container.getMinCornerBlockPos();
 				this.modelOffset.set((float) (origin.x - camera.x), (float) (origin.y - camera.y),
 					(float) (origin.z - camera.z));
@@ -179,9 +187,9 @@ public class DHCompatInternal implements AutoCloseable {
 				ApiEventInjector.INSTANCE.fireAllEvents(DhApiBeforeBufferRenderEvent.class, this.bufferEvent);
 				var vertices = opaque ? (pass == EDhApiTerrainRenderPass.OPAQUE_WITHOUT_SSAO ? container.getVboWithoutSsaoWrappers() : container.getVboOpaqueWrappers()) : container.getVboTransparentWrappers();
 				for (var wrapper : vertices) {
-					var buffer = (IrisDhVertexBuffer) wrapper;
+					var buffer = (IrisDhTerrainBuffer) wrapper;
 					if (buffer.getVertexCount() != 0) {
-						batch.draw(buffer.getVertexBuffer(), buffer.getIndexBuffer(), buffer.getIndexType(), buffer.getIndexCount());
+						batch.draw(null, buffer.getQuadRecords(), buffer.getIndexBuffer(), buffer.getIndexType(), buffer.getIndexCount());
 					}
 				}
 			}
@@ -207,6 +215,7 @@ public class DHCompatInternal implements AutoCloseable {
 		this.modelOffset.set((float) (origin.x - camera.x), (float) (origin.y - camera.y), (float) (origin.z - camera.z));
 		this.skyLight = group.getSkyLight();
 		this.blockLight = group.getBlockLight();
+		this.renderPass = -1;
 		program.draw(buffer.getVertexBuffer(), buffer.getIndexBuffer(), buffer.getIndexType(), buffer.getIndexCount());
 	}
 
@@ -233,6 +242,10 @@ public class DHCompatInternal implements AutoCloseable {
 
 	public int getBlockLight() {
 		return this.blockLight;
+	}
+
+	public int getRenderPass() {
+		return this.renderPass;
 	}
 
 	private void closeDepth() {

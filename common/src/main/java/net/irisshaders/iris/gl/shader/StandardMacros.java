@@ -77,6 +77,7 @@ public class StandardMacros {
 		if (IrisPlatformHelpers.getInstance().isModLoaded("distanthorizons") && DHCompat.hasRenderingEnabled()) {
 			define(standardDefines, "DISTANT_HORIZONS");
 			define(standardDefines, "DISTANT_HORIZONS_TEXTURES");
+			define(standardDefines, "DISTANT_HORIZONS_EXTENDED_DATA");
 		}
 
 		if (IrisPlatformHelpers.getInstance().isModLoaded("continuity")) {
@@ -107,6 +108,10 @@ public class StandardMacros {
 		define(standardDefines, "DH_BLOCK_GRASS", String.valueOf(13));
 		define(standardDefines, "DH_BLOCK_AIR", String.valueOf(14));
 		define(standardDefines, "DH_BLOCK_ILLUMINATED", String.valueOf(15));
+
+		define(standardDefines, "DH_RENDER_PASS_OPAQUE", String.valueOf(0));
+		define(standardDefines, "DH_RENDER_PASS_OPAQUE_WITHOUT_SSAO", String.valueOf(1));
+		define(standardDefines, "DH_RENDER_PASS_TRANSPARENT", String.valueOf(2));
 
 		define(standardDefines, "MC_NORMAL_MAP");
 		define(standardDefines, "MC_SPECULAR_MAP");

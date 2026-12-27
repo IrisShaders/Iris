@@ -8,6 +8,7 @@ import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.irisshaders.iris.Iris;
@@ -61,6 +62,8 @@ public class IrisDhProgram implements AutoCloseable {
 	private GraphicsShader shader;
 	private GraphicsPipeline pipeline;
 	private GpuBuffer zeroVertices;
+	private GpuTextureView quadRecords;
+	private long modelTableView;
 
 	public IrisDhProgram(DHCompatInternal compat, IrisRenderingPipeline parent, ProgramSource source, boolean generic, boolean shadow,
 		boolean translucent) {
@@ -71,9 +74,7 @@ public class IrisDhProgram implements AutoCloseable {
 		this.translucent = translucent;
 		this.vertexFormat = generic ? VertexFormat.builder(0).addAttribute("vPosition", GpuFormat.RGB32_FLOAT)
 			.addAttribute("iris_color", GpuFormat.RGBA8_UNORM).addAttribute("aMaterial", GpuFormat.R8_SINT)
-			.addAttribute("padding", GpuFormat.RGB8_UINT).build() : VertexFormat.builder(0).addAttribute("vPosition", GpuFormat.RGBA16_UINT)
-			.addAttribute("iris_color", GpuFormat.RGBA8_UNORM).addAttribute("irisExtra", GpuFormat.RGBA8_UINT)
-			.addAttribute("irisOffsetData", GpuFormat.RGBA8_UINT).addAttribute("irisUvNormal", GpuFormat.RGBA8_UINT).build();
+			.addAttribute("padding", GpuFormat.RGB8_UINT).build() : VertexFormat.builder(0).build();
 		String name = source.getName() + (generic ? "_generic" : "");
 		var sources = generic ? TransformPatcher.patchDHGeneric(name, source.getVertexSource().orElseThrow(),
 			source.getTessControlSource().orElse(null), source.getTessEvalSource().orElse(null), source.getGeometrySource().orElse(null),
@@ -94,6 +95,7 @@ public class IrisDhProgram implements AutoCloseable {
 			this.uniforms.drawUniform("modelOffset", UniformType.VEC3);
 			this.uniforms.drawUniform("uSkyLight", UniformType.INT);
 			this.uniforms.drawUniform("uBlockLight", UniformType.INT);
+			this.uniforms.drawUniform("dhRenderPass", UniformType.INT);
 
 			this.resources = new ProgramSamplers(parent.getPackSamplers(), layout);
 			this.resources.setExternalBindings(
@@ -105,6 +107,9 @@ public class IrisDhProgram implements AutoCloseable {
 					: WorldRenderTargets.Phase.OPAQUE);
 			this.resources.addTextureSampler(new TextureBinding("dh/blockAtlas", this.compat::getBlockAtlas, () -> GlSampler.MIPPED_NEAREST), false,
 				"dhBlockAtlas");
+			this.resources.addDrawTextureSampler(new TextureBinding("dh/quadRecords", () -> this.quadRecords, () -> GlSampler.NEAREST), false,
+				"uQuadRecords");
+			this.resources.addTexelSampler("uModelQuadTable", "dh/modelTable", () -> this.modelTableView);
 			this.resources.finish();
 
 			int limit = IrisLimits.maxColorAttachments();
@@ -173,7 +178,7 @@ public class IrisDhProgram implements AutoCloseable {
 
 	public void draw(GpuBuffer vertices, GpuBuffer indices, IndexType indexType, int count) {
 		try (var batch = this.beginBatch()) {
-			batch.draw(vertices, indices, indexType, count);
+			batch.draw(vertices, null, indices, indexType, count);
 		}
 	}
 
@@ -182,6 +187,7 @@ public class IrisDhProgram implements AutoCloseable {
 			return;
 		}
 		CommonUniforms.writeDrawUniforms(this.uniforms);
+		this.uniforms.set1i("dhRenderPass", this.compat.getRenderPass());
 		var backend = Iris.getRenderBackend();
 		var colors = this.framebuffer.getColorViews();
 		var depth = this.framebuffer.getDepthView();
@@ -189,11 +195,17 @@ public class IrisDhProgram implements AutoCloseable {
 		ImmediateState.temporarilyIgnorePass = true;
 		try (var pass = backend.createRenderPass(this.name, this.pipeline.framebuffer(), colors, depth,
 			new Vector2i(depth.getWidth(0), depth.getHeight(0)))) {
+			if (!this.generic) {
+				this.modelTableView = pass.getTexelBufferView(IrisDhModelTable.INSTANCE.getBuffer().slice(), GpuFormat.RGBA32_UINT);
+			}
 			for (var draw : draws) {
 				this.uniforms.set3f("modelOffset", draw.offsetX, draw.offsetY, draw.offsetZ);
 				this.uniforms.set1i("uSkyLight", draw.skyLight);
 				this.uniforms.set1i("uBlockLight", draw.blockLight);
-				pass.setVertexBuffer(0, draw.vertices.slice());
+				this.quadRecords = draw.quadRecords;
+				if (draw.vertices != null) {
+					pass.setVertexBuffer(0, draw.vertices.slice());
+				}
 				pass.setIndexBuffer(draw.indices, draw.indexType);
 				pass.bindPipeline(this.pipeline);
 				pass.drawIndexed(draw.count, 1, 0, 0, 0);
@@ -206,13 +218,13 @@ public class IrisDhProgram implements AutoCloseable {
 	public class Batch implements AutoCloseable {
 		private final List<Draw> draws = new ArrayList<>();
 
-		public void draw(GpuBuffer vertices, GpuBuffer indices, IndexType indexType, int count) {
-			if (count == 0 || vertices == null || indices == null) {
+		public void draw(GpuBuffer vertices, GpuTextureView quadRecords, GpuBuffer indices, IndexType indexType, int count) {
+			if (count == 0 || (vertices == null && quadRecords == null) || indices == null) {
 				return;
 			}
 			var compat = IrisDhProgram.this.compat;
 			var offset = compat.getModelOffset();
-			this.draws.add(new Draw(vertices, indices, indexType, count, offset.x, offset.y, offset.z,
+			this.draws.add(new Draw(vertices, quadRecords, indices, indexType, count, offset.x, offset.y, offset.z,
 				compat.getSkyLight(), compat.getBlockLight()));
 		}
 
@@ -226,7 +238,7 @@ public class IrisDhProgram implements AutoCloseable {
 		}
 	}
 
-	public record Draw(GpuBuffer vertices, GpuBuffer indices, IndexType indexType, int count,
+	public record Draw(GpuBuffer vertices, GpuTextureView quadRecords, GpuBuffer indices, IndexType indexType, int count,
 		float offsetX, float offsetY, float offsetZ, int skyLight, int blockLight) {
 	}
 
