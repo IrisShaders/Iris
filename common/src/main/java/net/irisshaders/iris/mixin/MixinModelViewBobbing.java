@@ -87,17 +87,17 @@ public abstract class MixinModelViewBobbing {
 
 	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Lorg/joml/Vector4f;ZZ)V"))
 	private void iris$renderLevel(LevelRenderer instance, GraphicsResourceAllocator graphicsResourceAllocator, boolean y,
-		CameraRenderState cameraRenderState, GpuBufferSlice gpuBufferSlice, Vector4f vector4f, boolean b, boolean x,
+		CameraRenderState cameraRenderState, GpuBufferSlice gpuBufferSlice, Vector4f vector4f, boolean b, boolean consistentDepthRequired,
 		Operation<Void> original) {
 		if (areShadersOn) {
 			ResourcePackTextRenderer.getInstance().beginLevel(cameraRenderState, bobStack);
 			cameraRenderState.viewRotationMatrix.mulLocal(bobStack); // need `bob * modelView` not `modelView * bob`
 		}
 
-		original.call(instance, graphicsResourceAllocator, y, cameraRenderState, gpuBufferSlice, vector4f, b, x);
+		original.call(instance, graphicsResourceAllocator, y, cameraRenderState, gpuBufferSlice, vector4f, b, consistentDepthRequired);
 
 		if (areShadersOn) {
-			ResourcePackTextRenderer.getInstance().endLevel(graphicsResourceAllocator);
+			ResourcePackTextRenderer.getInstance().endLevel(graphicsResourceAllocator, consistentDepthRequired);
 		}
 	}
 }

@@ -33,7 +33,7 @@ Given two arbitrary shader programs, there's no general sensible algorithm to "m
 
 Text is the one kind of content where the two shader programs don't have to be merged. It is still readable without the lighting of a shader pack, so it can be left out of the world and drawn on top of the shader pack's final image instead.
 
-Iris does this if `shaders/core/text.vsh` or `shaders/core/text.fsh` comes from the resource pack of a server (or from the one bundled with a singleplayer world). It applies to all text in the world, such as signs, name tags and text displays. Maps in item frames are not included, although Minecraft draws them with the same shader. The shader gets the same inputs as it does without a shader pack, so animated text and screen overlays work without any changes.
+Iris does this if `shaders/core/text.vsh` or `shaders/core/text.fsh` comes from the resource pack of a server (or from the one bundled with a singleplayer world). It applies to all text in the world, such as signs, name tags and text displays. Maps in item frames are not included, although Minecraft draws them with the same shader. The shader gets the same inputs as it does without a shader pack, so animated text and screen overlays work without any changes. Post effects see the text as well, including its depth.
 
 There are some differences to vanilla:
 

@@ -149,7 +149,10 @@ public class ResourcePackTextRenderer {
 		return submits;
 	}
 
-	public void endLevel(GraphicsResourceAllocator resourceAllocator) {
+	/**
+	 * @param consistentDepthRequired whether there are post effects, which can read the depth of the level
+	 */
+	public void endLevel(GraphicsResourceAllocator resourceAllocator, boolean consistentDepthRequired) {
 		if (!active) {
 			return;
 		}
@@ -176,21 +179,30 @@ public class ResourcePackTextRenderer {
 		RenderSystem.setProjectionMatrix(projectionBuffer.getBuffer(projection), ProjectionType.PERSPECTIVE);
 		RenderSystem.getModelViewStack().pushMatrix().mul(modelView);
 
+		FeatureRenderDispatcher dispatcher = Minecraft.getInstance().gameRenderer.featureRenderDispatcher();
+
 		// The shader pack has already drawn these, only their depth is missing
-		draw(models, target.getColorTextureView(), target.getDepthTextureView());
-		draw(text, main.getColorTextureView(), target.getDepthTextureView());
+		try (FeatureRenderDispatcher.PreparedFrame frame = dispatcher.prepareFrame(models)) {
+			draw(frame, target.getColorTextureView(), target.getDepthTextureView());
+		}
+
+		try (FeatureRenderDispatcher.PreparedFrame frame = dispatcher.prepareFrame(text)) {
+			draw(frame, main.getColorTextureView(), target.getDepthTextureView());
+
+			if (consistentDepthRequired) {
+				// In vanilla, the depth that post effects get includes the text. Its color is already there.
+				draw(frame, target.getColorTextureView(), main.getDepthTextureView());
+			}
+		}
 
 		RenderSystem.getModelViewStack().popMatrix();
 		RenderSystem.restoreProjectionMatrix();
 		resourceAllocator.release(descriptor, target);
 	}
 
-	private static void draw(SubmitNodeStorage submits, GpuTextureView color, GpuTextureView depth) {
-		FeatureRenderDispatcher dispatcher = Minecraft.getInstance().gameRenderer.featureRenderDispatcher();
-
-		try (FeatureRenderDispatcher.PreparedFrame frame = dispatcher.prepareFrame(submits);
-			RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
-				.createRenderPass(() -> "Resource pack text", color, Optional.empty(), depth, OptionalDouble.empty())) {
+	private static void draw(FeatureRenderDispatcher.PreparedFrame frame, GpuTextureView color, GpuTextureView depth) {
+		try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder()
+			.createRenderPass(() -> "Resource pack text", color, Optional.empty(), depth, OptionalDouble.empty())) {
 			RenderSystem.bindDefaultUniforms(renderPass);
 			FeatureRenderDispatcher.renderAllFeatures(renderPass, frame);
 		}
