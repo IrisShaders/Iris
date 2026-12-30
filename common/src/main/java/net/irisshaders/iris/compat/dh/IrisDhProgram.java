@@ -95,6 +95,7 @@ public class IrisDhProgram implements AutoCloseable {
 			this.uniforms.drawUniform("uSkyLight", UniformType.INT);
 			this.uniforms.drawUniform("uBlockLight", UniformType.INT);
 			this.uniforms.drawUniform("dhRenderPass", UniformType.INT);
+			this.uniforms.drawUniform("dhDetailLevel", UniformType.INT);
 
 			this.resources = new ProgramSamplers(parent.getPackSamplers(), layout);
 			this.resources.setExternalBindings(
@@ -201,6 +202,7 @@ public class IrisDhProgram implements AutoCloseable {
 				this.uniforms.set3f("modelOffset", draw.offsetX, draw.offsetY, draw.offsetZ);
 				this.uniforms.set1i("uSkyLight", draw.skyLight);
 				this.uniforms.set1i("uBlockLight", draw.blockLight);
+				this.uniforms.set1i("dhDetailLevel", draw.detailLevel);
 				this.quadRecords = draw.quadRecords;
 				if (draw.vertices != null) {
 					pass.setVertexBuffer(0, draw.vertices.slice());
@@ -224,7 +226,7 @@ public class IrisDhProgram implements AutoCloseable {
 			var compat = IrisDhProgram.this.compat;
 			var offset = compat.getModelOffset();
 			this.draws.add(new Draw(vertices, quadRecords, indices, indexType, count, offset.x, offset.y, offset.z,
-				compat.getSkyLight(), compat.getBlockLight()));
+				compat.getSkyLight(), compat.getBlockLight(), compat.getDetailLevel()));
 		}
 
 		@Override
@@ -238,7 +240,7 @@ public class IrisDhProgram implements AutoCloseable {
 	}
 
 	public record Draw(GpuBuffer vertices, GpuTextureView quadRecords, GpuBuffer indices, IndexType indexType, int count,
-		float offsetX, float offsetY, float offsetZ, int skyLight, int blockLight) {
+		float offsetX, float offsetY, float offsetZ, int skyLight, int blockLight, int detailLevel) {
 	}
 
 	@Override
