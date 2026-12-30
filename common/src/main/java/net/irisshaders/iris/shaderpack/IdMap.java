@@ -178,8 +178,16 @@ public class IdMap {
 				return;
 			}
 
+			String stripped = value.strip();
+			if (stripped.isEmpty()) {
+				return;
+			}
+
 			// Split on any whitespace
-			for (String part : value.split("\\s+")) {
+			for (String part : stripped.split("\\s+")) {
+				if (part.isEmpty()) {
+					continue;
+				}
 				if (part.contains("=")) {
 					// Avoid tons of logspam for now
 					Iris.logger.warn("Failed to parse an ResourceLocation in " + fileName + " for the key " + key + ": state properties are currently not supported: " + part);
@@ -274,7 +282,15 @@ public class IdMap {
 				return;
 			}
 
-			for (String part : value.split("\\s+")) {
+			String stripped = value.strip();
+			if (stripped.isEmpty()) {
+				return;
+			}
+
+			for (String part : stripped.split("\\s+")) {
+				if (part.isEmpty()) {
+					continue;
+				}
 				if (part.startsWith("%")) {
 					Iris.logger.fatal("Cannot use a tag in the render type map: " + key + " = " + value);
 					continue;

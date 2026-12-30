@@ -61,6 +61,10 @@ public class ShaderCreator {
 			source.getTessEvalSource().orElse(null),
 			source.getFragmentSource().orElseThrow(RuntimeException::new),
 			alpha, isLines, true, inputs, pipeline.getTextureMap());
+		if (ParallelShaderCompile.isWarming()) {
+			ParallelShaderCompile.submit(transformed, vertexFormat);
+			return null;
+		}
 		String vertex = transformed.get(PatchShaderType.VERTEX);
 		String geometry = transformed.get(PatchShaderType.GEOMETRY);
 		String tessControl = transformed.get(PatchShaderType.TESS_CONTROL);

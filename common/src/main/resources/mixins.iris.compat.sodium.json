@@ -10,6 +10,7 @@
     "MixinAbstractBlockRenderContext",
     "MixinBlockRenderer",
     "MixinChunkMeshBuildTask",
+    "MixinCloudRenderer",
     "MixinDefaultChunkRenderer",
     "MixinDefaultFluidRenderer",
     "MixinGlRenderDevice",

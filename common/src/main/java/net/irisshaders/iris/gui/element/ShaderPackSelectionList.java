@@ -434,10 +434,6 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 
 			boolean shadersEnabled = list.getTopButtonRow().shadersEnabled;
 
-			if (font.width(Component.literal(name).withStyle(ChatFormatting.BOLD)) > this.list.getRowWidth() - 3) {
-				name = font.plainSubstrByWidth(name, this.list.getRowWidth() - 8) + "...";
-			}
-
 			MutableComponent text = Component.literal(name);
 
 			if (this.isMouseOver(mouseX, mouseY)) {
@@ -452,7 +448,21 @@ public class ShaderPackSelectionList extends IrisObjectSelectionList<ShaderPackS
 				color = 0xA2A2A2;
 			}
 
-			guiGraphics.drawCenteredString(font, text, (x + entryWidth / 2) - 2, y + (entryHeight - 11) / 2, color);
+			int centerX = (x + entryWidth / 2) - 2;
+			int textY = y + (entryHeight - 11) / 2;
+			int available = this.list.getRowWidth() - 8;
+			int overflow = font.width(text) - available;
+			if (overflow <= 0) {
+				guiGraphics.drawCenteredString(font, text, centerX, textY, color);
+			} else {
+				double period = Math.max(overflow * 0.5, 3.0);
+				double wave = Math.cos(Math.PI * 2 * (System.nanoTime() / 1.0e9) / period);
+				int offset = (int) ((Math.sin(Math.PI / 2 * wave) / 2 + 0.5) * overflow);
+				int left = centerX - available / 2;
+				guiGraphics.enableScissor(left, textY - 1, left + available, textY + 10);
+				guiGraphics.drawString(font, text, left - offset, textY, color);
+				guiGraphics.disableScissor();
+			}
 		}
 
 		@Override
