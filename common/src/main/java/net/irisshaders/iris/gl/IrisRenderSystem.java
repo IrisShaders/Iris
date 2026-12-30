@@ -13,6 +13,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3i;
 import org.lwjgl.opengl.ARBDirectStateAccess;
 import org.lwjgl.opengl.ARBDrawBuffersBlend;
+import org.lwjgl.opengl.ATIMeminfo;
 import org.lwjgl.opengl.EXTShaderImageLoadStore;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL30C;
@@ -417,6 +418,10 @@ public class IrisRenderSystem {
 	public static long getVRAM() {
 		if (GL.getCapabilities().GL_NVX_gpu_memory_info) {
 			return GL32C.glGetInteger(NVXGPUMemoryInfo.GL_GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX) * 1024L;
+		} else if (GL.getCapabilities().GL_ATI_meminfo) {
+			int[] params = new int[4];
+			GL32C.glGetIntegerv(ATIMeminfo.GL_TEXTURE_FREE_MEMORY_ATI, params);
+			return Math.max(params[1], params[3]) * 1024L;
 		} else {
 			return 4294967296L;
 		}
