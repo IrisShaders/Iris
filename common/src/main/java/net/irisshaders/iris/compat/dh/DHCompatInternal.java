@@ -43,6 +43,7 @@ public class DHCompatInternal implements AutoCloseable {
 	private int skyLight;
 	private int blockLight;
 	private int renderPass;
+	private int detailLevel;
 	private boolean closed;
 
 	public DHCompatInternal(IrisRenderingPipeline pipeline, boolean renderShadows) {
@@ -180,6 +181,7 @@ public class DHCompatInternal implements AutoCloseable {
 		try (var batch = program.beginBatch()) {
 			for (int i = 0; i < buffers.size(); i++) {
 				var container = buffers.get(opaque ? i : buffers.size() - 1 - i);
+				this.detailLevel = container.getDetailLevel();
 				var origin = container.getMinCornerBlockPos();
 				this.modelOffset.set((float) (origin.x - camera.x), (float) (origin.y - camera.y),
 					(float) (origin.z - camera.z));
@@ -216,6 +218,7 @@ public class DHCompatInternal implements AutoCloseable {
 		this.skyLight = group.getSkyLight();
 		this.blockLight = group.getBlockLight();
 		this.renderPass = -1;
+		this.detailLevel = -1;
 		program.draw(buffer.getVertexBuffer(), buffer.getIndexBuffer(), buffer.getIndexType(), buffer.getIndexCount());
 	}
 
@@ -246,6 +249,10 @@ public class DHCompatInternal implements AutoCloseable {
 
 	public int getRenderPass() {
 		return this.renderPass;
+	}
+
+	public int getDetailLevel() {
+		return this.detailLevel;
 	}
 
 	private void closeDepth() {
