@@ -165,6 +165,7 @@ public class RenderTargets {
 
 	public boolean resizeIfNeeded(int newDepthBufferVersion, GpuTexture newDepthTextureId, int newWidth, int newHeight,
 		DepthBufferFormat newDepthFormat, PackDirectives packDirectives) {
+		GpuTexture previousDepthTexture = currentDepthTexture;
 		boolean recreateDepth = false;
 		if (cachedDepthBufferVersion != newDepthBufferVersion) {
 			recreateDepth = true;
@@ -200,7 +201,7 @@ public class RenderTargets {
 		if (recreateDepth) {
 
 			for (RenderFramebuffer framebuffer : this.ownedFramebuffers) {
-				if (framebuffer.hasDepthAttachment() && framebuffer != this.noTranslucentsDestFb && framebuffer != this.noHandDestFb) {
+				if (framebuffer.hasDepthAttachment() && framebuffer.getDepthView().texture() == previousDepthTexture) {
 					framebuffer.addDepthAttachment(newDepthTextureId);
 				}
 			}
