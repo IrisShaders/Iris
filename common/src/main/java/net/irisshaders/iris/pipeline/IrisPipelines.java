@@ -94,7 +94,7 @@ public class IrisPipelines {
 		assignToMain(entityPipeline(EntityRenderPipelineVariant.BREEZE_WIND), p -> getTranslucent(p), ShaderKey.BE_TRANSLUCENT, ShaderKey.HAND_CUTOUT_DIFFUSE, ShaderKey.HAND_WATER_DIFFUSE);
 		assignToMain(entityPipeline(EntityRenderPipelineVariant.SOLID), p -> getSolid(p), ShaderKey.BLOCK_ENTITY, ShaderKey.HAND_CUTOUT, ShaderKey.HAND_TRANSLUCENT);
 		assignToMain(RenderPipelines.endPortal(new EndPortalParameters(true, false)), p -> ShaderKey.BLOCK_ENTITY);
-		assignToMain(entityPipeline(EntityRenderPipelineVariant.ENERGY_SWIRL), p -> ShaderKey.ENTITIES_CUTOUT);
+		assignToMain(entityPipeline(EntityRenderPipelineVariant.ENERGY_SWIRL), p -> ShaderKey.ENERGY_SWIRL);
 		assignToMain(entityPipeline(EntityRenderPipelineVariant.END_CRYSTAL_BEAM), p -> ShaderKey.ENTITIES_CUTOUT);
 		assignToMain(RenderPipelines.additiveVisualEffect(new AdditiveVisualEffectParameters(PrimitiveTopology.QUADS, null)), p -> ShaderKey.LIGHTNING);
 		assignToMain(RenderPipelines.additiveVisualEffect(new AdditiveVisualEffectParameters(PrimitiveTopology.TRIANGLES, null)), p -> ShaderKey.LIGHTNING);
@@ -142,7 +142,7 @@ public class IrisPipelines {
 		assignToShadow(entityPipeline(EntityRenderPipelineVariant.EYES), p -> ShaderKey.SHADOW_ENTITIES_CUTOUT);
 		assignToShadow(entityPipeline(EntityRenderPipelineVariant.BANNER_PATTERN), p -> ShaderKey.SHADOW_ENTITIES_CUTOUT);
 
-		assignToShadow(entityPipeline(EntityRenderPipelineVariant.ENERGY_SWIRL), p -> ShaderKey.SHADOW_ENTITIES_CUTOUT);
+		assignToShadow(entityPipeline(EntityRenderPipelineVariant.ENERGY_SWIRL), p -> ShaderKey.SHADOW_ENERGY_SWIRL);
 		assignToShadow(RenderPipelines.GLINT, p -> ShaderKey.SHADOW_ENTITIES_CUTOUT);
 		assignToShadow(RenderPipelines.particle(new ParticleParameters(ParticleRenderPipelineVariant.OPAQUE, null)), p -> ShaderKey.SHADOW_PARTICLES);
 		assignToShadow(RenderPipelines.particle(new ParticleParameters(ParticleRenderPipelineVariant.TRANSLUCENT, null)), p -> ShaderKey.SHADOW_PARTICLES);
@@ -159,8 +159,8 @@ public class IrisPipelines {
 		assignToShadow(RenderPipelines.text(new TextParameters(TextRenderPipelineVariant.WORLD_GRAYSCALE_SEE_THROUGH, null)), p -> ShaderKey.SHADOW_TEXT_INTENSITY);
 		assignToShadow(RenderPipelines.text(new TextParameters(TextRenderPipelineVariant.WORLD_GRAYSCALE, null)), p -> ShaderKey.SHADOW_TEXT_INTENSITY);
 		assignToShadow(RenderPipelines.text(new TextParameters(TextRenderPipelineVariant.WORLD_GRAYSCALE_POLYGON_OFFSET, null)), p -> ShaderKey.SHADOW_TEXT_INTENSITY);
-		assignToShadow(RenderPipelines.beaconBeam(new BeaconBeamParameters(false, null)), p -> ShaderKey.SHADOW_BEACON_BEAM);
-		assignToShadow(RenderPipelines.beaconBeam(new BeaconBeamParameters(true, null)), p -> ShaderKey.SHADOW_BEACON_BEAM);
+		assignToShadow(RenderPipelines.beaconBeam(new BeaconBeamParameters(false, null)), p -> ShaderKey.SHADOW_BEACON);
+		assignToShadow(RenderPipelines.beaconBeam(new BeaconBeamParameters(true, null)), p -> ShaderKey.SHADOW_BEACON);
 		assignToShadow(RenderPipelines.endPortal(new EndPortalParameters(false, false)), p -> ShaderKey.SHADOW_BLOCK);
 		assignToShadow(RenderPipelines.endPortal(new EndPortalParameters(true, false)), p -> ShaderKey.SHADOW_BLOCK);
 		assignToShadow(RenderPipelines.additiveVisualEffect(new AdditiveVisualEffectParameters(PrimitiveTopology.QUADS, null)), p -> ShaderKey.SHADOW_LIGHTNING);
