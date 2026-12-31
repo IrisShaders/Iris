@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.pathways.ResourcePackTextRenderer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
@@ -85,11 +86,16 @@ public abstract class MixinModelViewBobbing {
 
 	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V"))
 	private void iris$renderLevel(LevelRenderer instance, GraphicsResourceAllocator graphicsResourceAllocator, boolean b,
-		CameraRenderState cameraRenderState, GpuBufferSlice gpuBufferSlice, boolean b1, Operation<Void> original) {
+		CameraRenderState cameraRenderState, GpuBufferSlice gpuBufferSlice, boolean consistentDepthRequired, Operation<Void> original) {
 		if (areShadersOn) {
+			ResourcePackTextRenderer.getInstance().beginLevel(cameraRenderState, bobStack);
 			cameraRenderState.viewRotationMatrix.mulLocal(bobStack); // need `bob * modelView` not `modelView * bob`
 		}
 
-		original.call(instance, graphicsResourceAllocator, b, cameraRenderState, gpuBufferSlice, b1);
+		original.call(instance, graphicsResourceAllocator, b, cameraRenderState, gpuBufferSlice, consistentDepthRequired);
+
+		if (areShadersOn) {
+			ResourcePackTextRenderer.getInstance().endLevel(graphicsResourceAllocator, consistentDepthRequired);
+		}
 	}
 }
