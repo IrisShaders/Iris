@@ -624,6 +624,7 @@ public class IrisRenderingPipeline implements WorldRenderingPipeline, ShaderRend
 				IrisImages.addCustomImages(builder, customImages);
 
 				IrisSamplers.addLevelSamplers(customTextureSamplerInterceptor, this, whitePixel, true, true, false);
+				IrisSamplers.addWorldDepthSamplers(customTextureSamplerInterceptor, renderTargets);
 
 				IrisSamplers.addNoiseSampler(customTextureSamplerInterceptor, customTextureManager.getNoiseTexture());
 
