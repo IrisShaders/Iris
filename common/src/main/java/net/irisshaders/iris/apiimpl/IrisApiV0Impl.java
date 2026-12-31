@@ -8,6 +8,7 @@ import net.irisshaders.iris.api.v0.IrisProgram;
 import net.irisshaders.iris.api.v0.IrisShadowProgram;
 import net.irisshaders.iris.api.v0.IrisShadowRenderCallback;
 import net.irisshaders.iris.api.v0.IrisTextVertexSink;
+import net.irisshaders.iris.api.v0.IrisVertexSource;
 import net.irisshaders.iris.gui.screen.ShaderPackScreen;
 import net.irisshaders.iris.pipeline.IrisPipelines;
 import net.irisshaders.iris.pipeline.VanillaRenderingPipeline;
@@ -28,7 +29,7 @@ public class IrisApiV0Impl implements IrisApi {
 
 	@Override
 	public int getMinorApiRevision() {
-		return 4;
+		return 5;
 	}
 
 	@Override
@@ -91,6 +92,11 @@ public class IrisApiV0Impl implements IrisApi {
 	@Override
 	public void assignPipelineShadow(RenderPipeline pipeline, IrisShadowProgram program) {
 		IrisPipelines.assignPipelineShadow(pipeline, ShaderKey.findBestMatch(pipeline, ProgramId.fromAPI(program)));
+	}
+
+	@Override
+	public void assignPipelineVertexSource(RenderPipeline pipeline, IrisVertexSource source) {
+		IrisPipelines.assignVertexSource(pipeline, source.glsl());
 	}
 
 	@Override

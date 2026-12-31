@@ -23,6 +23,7 @@ import net.irisshaders.iris.gl.sampler.GlSampler;
 import net.irisshaders.iris.gl.sampler.SamplerHolder.TextureBinding;
 import net.irisshaders.iris.gl.state.ShaderAttributeInputs;
 import net.irisshaders.iris.pipeline.GraphicsBackend;
+import net.irisshaders.iris.pipeline.IrisPipelines;
 import net.irisshaders.iris.pipeline.IrisRenderPipeline;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
@@ -58,7 +59,7 @@ public class ExtendedShader implements AutoCloseable {
 	private final BlendModeOverride blendOverride;
 	private final AlphaTest alpha;
 	private final VertexFormat vertexFormat;
-	private final Map<List<VertexFormat>, Map<PatchShaderType, String>> inputSources = new HashMap<>();
+	private final Map<InputSourceKey, Map<PatchShaderType, String>> inputSources = new HashMap<>();
 	private final Map<OverrideKey, FrontendRenderPipeline> overrides = new HashMap<>();
 	private final Map<WorldRenderTargets.Phase, Variant> variants = new EnumMap<>(WorldRenderTargets.Phase.class);
 	private Map<String, Object> drawResources = Map.of();
@@ -249,11 +250,15 @@ public class ExtendedShader implements AutoCloseable {
 	}
 
 	public void prepare(List<VertexFormat> formats) {
+		this.prepare(null, formats);
+	}
+
+	public void prepare(RenderPipeline pipeline, List<VertexFormat> formats) {
 		if (this.closed) {
 			throw new IllegalStateException("world program is closed: " + this.name);
 		}
 
-		var inputs = this.inputSources(formats);
+		var inputs = this.inputSources(pipeline, formats);
 		this.variants.forEach((phase, variant) -> this.prepareShader(variant, phase, inputs).attributes(formats));
 	}
 
@@ -274,12 +279,14 @@ public class ExtendedShader implements AutoCloseable {
 		});
 	}
 
-	private Map<PatchShaderType, String> inputSources(List<VertexFormat> formats) {
+	private Map<PatchShaderType, String> inputSources(RenderPipeline pipeline, List<VertexFormat> formats) {
 		if (GraphicsBackend.isOpenGL()) {
 			formats = List.of(this.vertexFormat);
 		}
-		return this.inputSources.computeIfAbsent(Collections.unmodifiableList(new ArrayList<>(formats)),
-			key -> WorldShaderTransformer.vertexInputs(this.sources, WorldShaderTransformer.availableFormats(key)));
+		String customVertex = pipeline == null ? null : IrisPipelines.getVertexSource(pipeline);
+		return this.inputSources.computeIfAbsent(new InputSourceKey(Collections.unmodifiableList(new ArrayList<>(formats)), customVertex),
+			key -> WorldShaderTransformer.vertexInputs(key.customVertex() == null ? this.sources
+				: WorldShaderTransformer.customVertexInputs(this.sources, key.customVertex()), WorldShaderTransformer.availableFormats(key.formats())));
 	}
 
 	private PreparedShader prepareShader(Variant variant, WorldRenderTargets.Phase phase, Map<PatchShaderType, String> inputs) {
@@ -297,7 +304,7 @@ public class ExtendedShader implements AutoCloseable {
 
 	private GraphicsPipeline prepare(Variant variant, RenderPipeline vanilla, List<VertexFormat> formats, WorldRenderTargets.Phase phase,
 		GpuFormat depthFormat, boolean background) {
-		var prepared = this.prepareShader(variant, phase, this.inputSources(formats));
+		var prepared = this.prepareShader(variant, phase, this.inputSources(vanilla, formats));
 		var attributes = prepared.attributes(formats);
 		int fallbackBinding = WorldShaderTransformer.fallbackVertexBinding(formats);
 		boolean needsFallback = attributes.stream().anyMatch(attribute -> attribute.binding() == fallbackBinding);
@@ -364,6 +371,9 @@ public class ExtendedShader implements AutoCloseable {
 			variant.pipelines.values().forEach(p -> backend.retire(p::close));
 			variant.shaders.values().forEach(shader -> backend.retire(shader.shader()::close));
 		}
+	}
+
+	private record InputSourceKey(List<VertexFormat> formats, String customVertex) {
 	}
 
 	public record OverrideKey(RenderPipeline source, FrontendRenderPipeline pipeline, List<VertexFormat> vertexFormats) {
