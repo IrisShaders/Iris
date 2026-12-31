@@ -164,7 +164,12 @@ public class Iris {
 	public static void handleKeybinds(Minecraft minecraft) {
 		if (loadShaderPackWhenPossible) {
 			loadShaderPackWhenPossible = false;
-			Iris.loadShaderpack();
+
+			try {
+				reload();
+			} catch (IOException e) {
+				logger.error("Error while loading Shaders for Iris!", e);
+			}
 		}
 
 		if (Iris.getIrisConfig().areDebugOptionsEnabled()) {
