@@ -283,6 +283,9 @@ public class FinalPassRenderer {
 				if (IrisSamplers.hasShadowSamplers(customTextureSamplerInterceptor)) {
 					IrisSamplers.addShadowSamplers(customTextureSamplerInterceptor, shadowTargetsSupplier.get(), null,
 						pipeline.hasFeature(FeatureFlags.SEPARATE_HARDWARE_SAMPLERS));
+				}
+
+				if (IrisImages.hasShadowImages(builder)) {
 					IrisImages.addShadowColorImages(builder, shadowTargetsSupplier.get(), null);
 				}
 
