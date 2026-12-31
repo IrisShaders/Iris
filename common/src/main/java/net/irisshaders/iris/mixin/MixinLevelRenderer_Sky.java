@@ -1,12 +1,17 @@
 package net.irisshaders.iris.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.MojLambdas;
 import net.irisshaders.iris.NeoLambdas;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.core.Holder;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 // This is a modified version of a mixin in Sodium, with a check for if a shader pack is active.
-@Mixin(LevelRenderer.class)
+@Mixin(Camera.class)
 public class MixinLevelRenderer_Sky {
 
 	/**
@@ -35,20 +40,21 @@ public class MixinLevelRenderer_Sky {
 	 * <p>When updating Sodium to new releases of the game, please check for new
 	 * ways the fog can be reduced in {@link FogRenderer#setupFog}.</p>
 	 */
-	@Inject(method = {MojLambdas.RENDER_SKY, NeoLambdas.NEO_RENDER_SKY}, require = 1, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/SkyRenderer;prepare(Lnet/minecraft/client/renderer/state/level/SkyRenderState;)V"), cancellable = true)
-	private static void preRenderSky(CallbackInfo ci) {
-		if (Iris.getCurrentPack().isEmpty()) {
-			Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
-			Vec3 cameraPosition = camera.position();
-			Entity cameraEntity = camera.entity();
-
-			boolean isSubmersed = camera.getFogType() != FogType.NONE;
-			boolean blockSky = ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).getLevelRenderState().cameraRenderState.entityRenderState.doesMobEffectBlockSky;
-			boolean useThickFog = Minecraft.getInstance().gui.hud.getBossOverlay().shouldCreateWorldFog();
-
-			if (isSubmersed || blockSky || useThickFog) {
-				ci.cancel();
-			}
+	@WrapOperation(
+		method = "extractRenderState",
+		at = @At(
+			value = "INVOKE",
+			target = "Lnet/minecraft/world/entity/LivingEntity;hasEffect(Lnet/minecraft/core/Holder;)Z",
+			ordinal = 0))
+	private boolean preRenderSky(LivingEntity instance, Holder<MobEffect> effect, Operation<Boolean> original) {
+		// Cancels sky rendering when the camera is submersed underwater.
+		// This prevents the sky from being visible through chunks culled by Sodium's fog occlusion.
+		// Fixes https://bugs.mojang.com/browse/MC-152504.
+		// Credit to bytzo for noticing the change in 1.18.2.
+		if (Iris.getCurrentPack().isEmpty() && Minecraft.getInstance().gameRenderer.mainCamera().getFogType() != FogType.NONE) {
+			return true;
 		}
+
+		return original.call(instance, effect);
 	}
 }

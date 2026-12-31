@@ -2,12 +2,14 @@ package net.irisshaders.iris.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass.RenderArea;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.backend.api.RenderPassBackend;
+import com.mojang.renderpearl.frontend.FrontendGpuDevice;
 import com.mojang.renderpearl.frontend.FrontendRenderPass;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 import net.irisshaders.iris.Iris;
@@ -17,7 +19,7 @@ import net.irisshaders.iris.mixinterface.FrontendRenderPipelineAccess;
 import net.irisshaders.iris.mixinterface.RenderPassInterface;
 import net.irisshaders.iris.pipeline.IrisRenderPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderPass;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -140,6 +142,12 @@ public abstract class MixinWorldUniforms implements RenderPassInterface {
 		} else if (this.iris$pass instanceof WorldPassCommands commands) {
 			commands.end();
 		}
+	}
+
+	@WrapOperation(method = "validateDraw", at = @At(value = "FIELD", target = "Lcom/mojang/renderpearl/frontend/FrontendGpuDevice;strictValidation:Z", opcode = Opcodes.GETFIELD))
+	private boolean iris$skipValidation(FrontendGpuDevice instance, Operation<Boolean> original) {
+		if (this.backend instanceof WorldRenderPass) return false;
+		return original.call(instance);
 	}
 
 	@Inject(method = "<init>", at = @At("RETURN"))

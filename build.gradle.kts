@@ -4,8 +4,8 @@ plugins {
     id("net.fabricmc.fabric-loom") version("1.19.7") apply(false)
 }
 
-val MINECRAFT_VERSION by extra { "26.4" }
-val NEOFORGE_VERSION by extra { "26.4.0.0-beta" }
+val MINECRAFT_VERSION by extra { "26.4.1" }
+val NEOFORGE_VERSION by extra { "26.4.0.34-beta" }
 val FABRIC_LOADER_VERSION by extra { "0.20.1" }
 val FABRIC_API_VERSION by extra { "0.169.2+26.4" }
 
@@ -17,7 +17,7 @@ val SODIUM_DEPENDENCY_NEO by extra { "net.caffeinemc:sodium-neoforge-mod:0.9.4+m
 val PARCHMENT_VERSION by extra { null }
 
 // https://semver.org/
-val MOD_VERSION by extra { "1.12.4" }
+val MOD_VERSION by extra { "1.12.6" }
 
 allprojects {
     apply(plugin = "java")
