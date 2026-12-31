@@ -363,7 +363,7 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		private boolean resetButtonClicked(IrisElementRow.TextButtonElement button) {
 			if (Minecraft.getInstance().hasShiftDown()) {
 				Iris.resetShaderPackOptionsOnNextReload();
-				this.screen.applyChanges();
+				this.screen.queueApplyChanges();
 				GuiUtil.playButtonClickSound();
 
 				return true;

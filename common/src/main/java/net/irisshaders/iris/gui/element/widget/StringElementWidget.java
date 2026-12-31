@@ -100,7 +100,7 @@ public class StringElementWidget extends BaseOptionElementWidget<OptionMenuStrin
 		Iris.getShaderPackOptionQueue().put(this.option.getName(), this.getValue());
 
 		if (isRealtime() && isValueModified()) {
-			this.screen.applyChanges();
+			this.screen.queueApplyChanges();
 		}
 	}
 
