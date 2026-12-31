@@ -87,6 +87,10 @@ public class VanillaCoreTransformer {
 
 		if (parameters.type == PatchShaderType.VERTEX) {
 			CommonTransformer.patchIntegerAttribute(t, tree, root, "mc_Entity", "iris_Entity", parameters.inputs.getEntityComponents());
+			if (parameters.inputs.isPoints()) {
+				addIfNotExists(root, t, tree, "iris_LineWidth", Type.FLOAT32, StorageType.IN);
+				tree.prependMainFunctionBody(t, "gl_PointSize = iris_LineWidth;");
+			}
 
 			root.replaceReferenceExpressions(t, "gl_Vertex", "vec4(iris_Position, 1.0)");
 			root.rename("vaPosition", "iris_Position");

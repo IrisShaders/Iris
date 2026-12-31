@@ -76,6 +76,7 @@ public class IrisPipelines {
 		assignToMain(RenderPipelines.lines(new LinesParameters(LineRenderPipelineVariant.TRANSLUCENT, null)), p -> ShaderKey.LINES);
 		assignToMain(RenderPipelines.lines(new LinesParameters(LineRenderPipelineVariant.TRANSLUCENT_NO_DEPTH_WRITE, null)), p -> ShaderKey.LINES);
 		assignToMain(RenderPipelines.lines(new LinesParameters(LineRenderPipelineVariant.SOLID_WITH_DEPTH_BIAS, null)), p -> ShaderKey.LINES);
+		assignToMain(RenderPipelines.debugPrimitive(new DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.POINTS, null)), p -> ShaderKey.POINTS);
 		assignToMain(RenderPipelines.debugPrimitive(new DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.QUADS, null)), p -> ShaderKey.BASIC_COLOR);
 		assignToMain(RenderPipelines.debugPrimitive(new DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.TRIANGLE_FAN, null)), p -> ShaderKey.BASIC_COLOR);
 		assignToMain(RenderPipelines.sky(new SkyParameters(SkyElement.STARS)), p -> ShaderKey.SKY_BASIC);
@@ -150,6 +151,7 @@ public class IrisPipelines {
 		assignToShadow(RenderPipelines.lines(new LinesParameters(LineRenderPipelineVariant.TRANSLUCENT, null)), p -> ShaderKey.SHADOW_LINES);
 		assignToShadow(RenderPipelines.lines(new LinesParameters(LineRenderPipelineVariant.TRANSLUCENT_NO_DEPTH_WRITE, null)), p -> ShaderKey.SHADOW_LINES);
 		assignToShadow(RenderPipelines.lines(new LinesParameters(LineRenderPipelineVariant.SOLID_WITH_DEPTH_BIAS, null)), p -> ShaderKey.SHADOW_LINES);
+		assignToShadow(RenderPipelines.debugPrimitive(new DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.POINTS, null)), p -> ShaderKey.SHADOW_POINTS);
 		assignToShadow(RenderPipelines.debugPrimitive(new DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.QUADS, null)), p -> ShaderKey.SHADOW_BASIC_COLOR);
 		assignToShadow(RenderPipelines.debugPrimitive(new DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.TRIANGLE_FAN, null)), p -> ShaderKey.SHADOW_BASIC_COLOR);
 		assignToShadow(RenderPipelines.LEASH, p -> ShaderKey.SHADOW_LEASH);
