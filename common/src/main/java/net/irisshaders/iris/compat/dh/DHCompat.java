@@ -64,6 +64,12 @@ public class DHCompat {
 		return dhPresent && DHCompatInternal.hasRenderingEnabled();
 	}
 
+	public static void clearRenderDataCache() {
+		if (dhPresent) {
+			DHCompatInternal.clearRenderDataCache();
+		}
+	}
+
 	public static void addDepthSamplers(SamplerHolder samplers, Supplier<DHCompat> compat) {
 		if (!dhPresent) {
 			return;
