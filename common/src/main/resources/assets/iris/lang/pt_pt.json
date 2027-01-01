@@ -4,7 +4,7 @@
   "iris.shaders.reloaded.failure": "Falha no Reload Shaders! Motivo: %s",
   "options.iris.apply": "Aplicar",
   "options.iris.refresh": "Actualizar",
-  "options.iris.openShaderPackFolder": "Pasta de Shader Pack Aberto......",
+  "options.iris.openShaderPackFolder": "Abrir pasta de pacotes de shaders...",
   "options.iris.refreshShaderPacks": "Actualizar Shader Packs",
   "options.iris.shaderPackSelection": "Shader Packs...",
   "options.iris.shaderPackSelection.title": "Shader Packs",
@@ -14,8 +14,8 @@
   "options.iris.shaderPackSelection.failedAddSingle": "\"%s\" não é um Pacote Shader válido",
   "options.iris.shaderPackSelection.copyError": "Não foi possível acrescentar Shader Pack \"%s\"",
   "options.iris.shaderPackSelection.copyErrorAlreadyExists": "\"%s\" já está na sua pasta Shader Packs!",
-  "options.iris.shaders.disabled": "Shaders: Deficientes",
-  "options.iris.shaders.enabled": "Shaders: Activados",
+  "options.iris.shaders.disabled": "Shaders: Desativados",
+  "options.iris.shaders.enabled": "Shaders: Ativados",
   "pack.iris.select.title": "Seleccionar",
-  "pack.iris.list.label": "+ Trascina e rilascia Shader Pack da aggiungere"
+  "pack.iris.list.label": "+ Arraste e largue pacotes de shaders para os adicionar"
 }
