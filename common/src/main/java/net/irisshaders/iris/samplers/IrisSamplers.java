@@ -94,6 +94,10 @@ public class IrisSamplers {
 	}
 
 	public static void addNoiseSampler(SamplerHolder samplers, TextureAccess sampler) {
+		if (!samplers.hasSampler("noisetex")) {
+			return;
+		}
+
 		var binding = sampler.samplerBinding();
 		samplers.addTextureSampler(
 			new SamplerHolder.TextureBinding(List.of(sampler, "noise"), binding.texture(), () -> GlSampler.LINEAR_REPEAT,
@@ -235,7 +239,11 @@ public class IrisSamplers {
 	}
 
 	public static void addCustomTextures(SamplerHolder samplers, Object2ObjectMap<String, TextureAccess> irisCustomTextures) {
-		irisCustomTextures.forEach((name, texture) -> samplers.addTextureSampler(texture.samplerBinding(), false, name));
+		irisCustomTextures.forEach((name, texture) -> {
+			if (samplers.hasSampler(name) && texture.ensureUploaded()) {
+				samplers.addTextureSampler(texture.samplerBinding(), false, name);
+			}
+		});
 	}
 
 	public static void addCustomImages(SamplerHolder images, Set<CustomImage> customImages) {
