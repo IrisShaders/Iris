@@ -140,11 +140,11 @@ public class IrisTextVertexSinkImpl implements IrisTextVertexSink {
 		}
 
 		public float u(int index) {
-			return MemoryUtil.memGetFloat(writePointer + 16 - stride * (3L - index));
+			return MemoryUtil.memGetFloat(writePointer + OFFSET_TEXTURE - stride * (3L - index));
 		}
 
 		public float v(int index) {
-			return MemoryUtil.memGetFloat(writePointer + 20 - stride * (3L - index));
+			return MemoryUtil.memGetFloat(writePointer + OFFSET_TEXTURE + 4 - stride * (3L - index));
 		}
 	}
 }
