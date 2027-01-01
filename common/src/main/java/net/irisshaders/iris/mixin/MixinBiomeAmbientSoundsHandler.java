@@ -38,7 +38,7 @@ public class MixinBiomeAmbientSoundsHandler implements BiomeAmbienceInterface {
 				.getBrightness(LightLayer.BLOCK, blockPos) - 1) / (float) ambientMoodSettings.tickDelay();
 		}
 
-		this.constantMoodiness = Mth.clamp(constantMoodiness, 0.0f, 1.0f);
+		this.constantMoodiness = Math.clamp(constantMoodiness, 0.0f, 1.0f);
 	}
 
 	@Override

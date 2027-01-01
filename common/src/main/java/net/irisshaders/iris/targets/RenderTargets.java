@@ -6,6 +6,7 @@ import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import net.irisshaders.iris.gl.IrisLimits;
 import net.irisshaders.iris.gl.texture.DepthBufferFormat;
 import net.irisshaders.iris.shaderpack.properties.PackDirectives;
 import net.irisshaders.iris.shaderpack.properties.PackRenderTargetDirectives;
@@ -106,7 +107,7 @@ public class RenderTargets {
 	}
 
 	public int maxDrawBuffers() {
-		return RenderSystem.getDevice().getDeviceInfo().limits().maxColorAttachments();
+		return IrisLimits.maxColorAttachments();
 	}
 
 	public int getRenderTargetCount() {
@@ -164,6 +165,7 @@ public class RenderTargets {
 
 	public boolean resizeIfNeeded(int newDepthBufferVersion, GpuTexture newDepthTextureId, int newWidth, int newHeight,
 		DepthBufferFormat newDepthFormat, PackDirectives packDirectives) {
+		GpuTexture previousDepthTexture = currentDepthTexture;
 		boolean recreateDepth = false;
 		if (cachedDepthBufferVersion != newDepthBufferVersion) {
 			recreateDepth = true;
@@ -199,7 +201,7 @@ public class RenderTargets {
 		if (recreateDepth) {
 
 			for (RenderFramebuffer framebuffer : this.ownedFramebuffers) {
-				if (framebuffer.hasDepthAttachment() && framebuffer != this.noTranslucentsDestFb && framebuffer != this.noHandDestFb) {
+				if (framebuffer.hasDepthAttachment() && framebuffer.getDepthView().texture() == previousDepthTexture) {
 					framebuffer.addDepthAttachment(newDepthTextureId);
 				}
 			}

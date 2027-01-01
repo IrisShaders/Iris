@@ -9,8 +9,8 @@ import net.irisshaders.iris.pbr.loader.PBRTextureLoader.PBRTextureConsumer;
 import net.irisshaders.iris.pbr.loader.PBRTextureLoaderRegistry;
 import net.irisshaders.iris.targets.backed.NativeImageBackedSingleColorTexture;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.Dumpable;
+import net.minecraft.client.renderer.texture.TextureHandle;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
@@ -40,19 +40,19 @@ public class PBRTextureManager {
 	// Not PBRTextureHolderImpl to directly reference fields
 	private final PBRTextureHolder defaultHolder = new PBRTextureHolder() {
 		@Override
-		public @NotNull AbstractTexture normalTexture() {
+		public @NotNull TextureHandle normalTexture() {
 			return defaultNormalTexture;
 		}
 
 		@Override
-		public @NotNull AbstractTexture specularTexture() {
+		public @NotNull TextureHandle specularTexture() {
 			return defaultSpecularTexture;
 		}
 	};
 	private NativeImageBackedSingleColorTexture defaultNormalTexture;
 	private NativeImageBackedSingleColorTexture defaultSpecularTexture;
 
-	private static void dumpTexture(Dumpable dumpable, Identifier id, Path path) {
+	private static void dumpTexture(PBRDumpable dumpable, Identifier id, Path path) {
 		try {
 			dumpable.dumpContents(id, path);
 		} catch (IOException e) {
@@ -60,9 +60,13 @@ public class PBRTextureManager {
 		}
 	}
 
-	private static void closeTexture(AbstractTexture texture) {
+	private static void closeTexture(TextureHandle texture) {
 		try {
-			texture.close();
+			if (texture instanceof TextureResources resources) {
+				resources.close();
+			} else if (texture instanceof AutoCloseable closeable) {
+				closeable.close();
+			}
 		} catch (Exception e) {
 			//
 		}
@@ -126,18 +130,17 @@ public class PBRTextureManager {
 		return holder;
 	}
 
-	@SuppressWarnings({"rawtypes", "unchecked"})
 	private PBRTextureHolder loadHolder(GpuTexture id) {
-		AbstractTexture texture = TextureTracker.INSTANCE.getTexture(id);
+		Object texture = TextureTracker.INSTANCE.getTexture(id);
 		if (texture != null) {
-			Class<? extends AbstractTexture> clazz = texture.getClass();
-			PBRTextureLoader loader = PBRTextureLoaderRegistry.INSTANCE.getLoader(clazz);
+			PBRTextureLoader<Object> loader = PBRTextureLoaderRegistry.INSTANCE.getLoader(texture.getClass());
 			if (loader != null) {
 				consumer.clear();
 				try {
 					loader.load(texture, Minecraft.getInstance().getResourceManager(), consumer);
 					return consumer.toHolder();
 				} catch (Exception e) {
+					closeHolder(consumer.toHolder());
 					Iris.logger.warn("Failed to load PBR textures for texture " + id, e);
 				}
 			}
@@ -163,8 +166,8 @@ public class PBRTextureManager {
 	}
 
 	private void dumpHolder(PBRTextureHolder holder, Path path) {
-		AbstractTexture normalTexture = holder.normalTexture();
-		AbstractTexture specularTexture = holder.specularTexture();
+		TextureHandle normalTexture = holder.normalTexture();
+		TextureHandle specularTexture = holder.specularTexture();
 		if (normalTexture != defaultNormalTexture && normalTexture instanceof PBRDumpable dumpable) {
 			dumpTexture(dumpable, dumpable.getDefaultDumpLocation(), path);
 		}
@@ -189,13 +192,13 @@ public class PBRTextureManager {
 
 	public void close() {
 		clear();
-		defaultNormalTexture.close();
-		defaultSpecularTexture.close();
+		closeTexture(defaultNormalTexture);
+		closeTexture(defaultSpecularTexture);
 	}
 
 	private void closeHolder(PBRTextureHolder holder) {
-		AbstractTexture normalTexture = holder.normalTexture();
-		AbstractTexture specularTexture = holder.specularTexture();
+		TextureHandle normalTexture = holder.normalTexture();
+		TextureHandle specularTexture = holder.specularTexture();
 		if (normalTexture != defaultNormalTexture) {
 			closeTexture(normalTexture);
 		}
@@ -204,31 +207,31 @@ public class PBRTextureManager {
 		}
 	}
 
-	private record PBRTextureHolderImpl(AbstractTexture normalTexture, AbstractTexture specularTexture) implements PBRTextureHolder {
+	private record PBRTextureHolderImpl(TextureHandle normalTexture, TextureHandle specularTexture) implements PBRTextureHolder {
 		@Override
-		public @NotNull AbstractTexture normalTexture() {
+		public @NotNull TextureHandle normalTexture() {
 			return normalTexture;
 		}
 
 		@Override
-		public @NotNull AbstractTexture specularTexture() {
+		public @NotNull TextureHandle specularTexture() {
 			return specularTexture;
 		}
 	}
 
 	private class PBRTextureConsumerImpl implements PBRTextureConsumer {
-		private AbstractTexture normalTexture;
-		private AbstractTexture specularTexture;
+		private TextureHandle normalTexture;
+		private TextureHandle specularTexture;
 		private boolean changed;
 
 		@Override
-		public void acceptNormalTexture(@NotNull AbstractTexture texture) {
+		public void acceptNormalTexture(@NotNull TextureHandle texture) {
 			normalTexture = texture;
 			changed = true;
 		}
 
 		@Override
-		public void acceptSpecularTexture(@NotNull AbstractTexture texture) {
+		public void acceptSpecularTexture(@NotNull TextureHandle texture) {
 			specularTexture = texture;
 			changed = true;
 		}

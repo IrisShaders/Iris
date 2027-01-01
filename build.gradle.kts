@@ -1,23 +1,23 @@
 
 plugins {
     id("java")
-    id("net.fabricmc.fabric-loom") version("1.19.4") apply(false)
+    id("net.fabricmc.fabric-loom") version("1.19.7") apply(false)
 }
 
-val MINECRAFT_VERSION by extra { "26.3" }
-val NEOFORGE_VERSION by extra { "26.3.0.115" }
+val MINECRAFT_VERSION by extra { "26.4.1" }
+val NEOFORGE_VERSION by extra { "26.4.0.34-beta" }
 val FABRIC_LOADER_VERSION by extra { "0.20.1" }
-val FABRIC_API_VERSION by extra { "0.160.5+26.3" }
+val FABRIC_API_VERSION by extra { "0.169.2+26.4" }
 
-val SODIUM_DEPENDENCY_FABRIC by extra { "net.caffeinemc:sodium-fabric:0.9.3-beta.5+mc26.3" }
-val SODIUM_DEPENDENCY_NEO by extra { "net.caffeinemc:sodium-neoforge-mod:0.9.3-beta.5+mc26.3" }
+val SODIUM_DEPENDENCY_FABRIC by extra { "net.caffeinemc:sodium-fabric:0.9.4+mc26.4" }
+val SODIUM_DEPENDENCY_NEO by extra { "net.caffeinemc:sodium-neoforge-mod:0.9.4+mc26.4" }
 
 // This value can be set to null to disable Parchment.
 // TODO: Re-add Parchment
 val PARCHMENT_VERSION by extra { null }
 
 // https://semver.org/
-val MOD_VERSION by extra { "1.12.3" }
+val MOD_VERSION by extra { "1.12.6" }
 
 allprojects {
     apply(plugin = "java")

@@ -35,11 +35,13 @@ public class BlendModeStorage {
 			buffers.clear();
 			return;
 		}
+		var stateManager = IrisRenderSystem.getGlStateManager();
 		if (!blendLocked) {
 			// Only save the previous state if the blend mode wasn't already locked
-			GlStateManager.BlendState blendState = GlStateManagerAccessor.getBLEND();
+			var state = (GlStateManagerAccessor) stateManager;
+			GlStateManager.BlendState blendState = state.getBLEND();
 
-			originalBlendEnable = GlStateManagerAccessor.getBLEND_ENABLE().clone();
+			originalBlendEnable = state.getBLEND_ENABLE().clone();
 			originalBlend = new BlendMode(blendState.srcRgb, blendState.dstRgb, blendState.srcAlpha, blendState.dstAlpha);
 		}
 
@@ -49,7 +51,7 @@ public class BlendModeStorage {
 			IrisRenderSystem.disableBlend();
 		} else {
 			IrisRenderSystem.enableBlend();
-			GlStateManager._blendFuncSeparate(override.srcRgb(), override.dstRgb(), override.srcAlpha(), override.dstAlpha());
+			stateManager._blendFuncSeparate(override.srcRgb(), override.dstRgb(), override.srcAlpha(), override.dstAlpha());
 			blendUnknown = false;
 		}
 
@@ -66,9 +68,10 @@ public class BlendModeStorage {
 		}
 		if (!blendLocked) {
 			// Only save the previous state if the blend mode wasn't already locked
-			GlStateManager.BlendState blendState = GlStateManagerAccessor.getBLEND();
+			var state = (GlStateManagerAccessor) IrisRenderSystem.getGlStateManager();
+			GlStateManager.BlendState blendState = state.getBLEND();
 
-			originalBlendEnable = GlStateManagerAccessor.getBLEND_ENABLE().clone();
+			originalBlendEnable = state.getBLEND_ENABLE().clone();
 			originalBlend = new BlendMode(blendState.srcRgb, blendState.dstRgb, blendState.srcAlpha, blendState.dstAlpha);
 		}
 
@@ -104,15 +107,16 @@ public class BlendModeStorage {
 
 		blendLocked = false;
 
+		var stateManager = IrisRenderSystem.getGlStateManager();
 		for (int i = 0; i < originalBlendEnable.length; i++) {
 			if (originalBlendEnable[i]) {
-				GlStateManager._enableBlend(i);
+				stateManager._enableBlend(i);
 			} else {
-				GlStateManager._disableBlend(i);
+				stateManager._disableBlend(i);
 			}
 		}
 
-		GlStateManager._blendFuncSeparate(originalBlend.srcRgb(), originalBlend.dstRgb(), originalBlend.srcAlpha(),
+		stateManager._blendFuncSeparate(originalBlend.srcRgb(), originalBlend.dstRgb(), originalBlend.srcAlpha(),
 			originalBlend.dstAlpha());
 		blendUnknown = false;
 	}

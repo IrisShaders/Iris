@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Camera.class)
 public class MixinCamera {
-	@WrapOperation(method = "prepareCullFrustum", at = @At(value = "NEW", target = "Lnet/minecraft/client/renderer/culling/Frustum;"))
+	@WrapOperation(method = "createCullFrustum", at = @At(value = "NEW", target = "Lnet/minecraft/client/renderer/culling/Frustum;"))
 	private Frustum iris$disableFrustum(Matrix4fc modelViewMatrix, Matrix4f projectionMatrixForCulling, Operation<Frustum> original) {
 		Frustum frustum;
 

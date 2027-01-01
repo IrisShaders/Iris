@@ -2,16 +2,17 @@ package net.irisshaders.iris.vertices;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMaps;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.caffeinemc.mods.sodium.client.render.chunk.vertex.format.ChunkMeshFormats;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.shaderpack.materialmap.WorldRenderingSettings;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.TextRenderPipelineVariant;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,6 +31,7 @@ public class IrisVertexFormats {
 	public static final VertexFormat ENTITY;
 	public static final VertexFormat ENTITY_GLINT_SPECIAL;
 	public static final VertexFormat GLYPH;
+	public static final VertexFormat PARTICLE;
 	public static final VertexFormat CLOUDS;
 	private static final Map<VertexFormat, Object2IntMap<String>> OFFSET_CACHE = new ConcurrentHashMap<>();
 
@@ -57,6 +59,12 @@ public class IrisVertexFormats {
 		}
 		ENTITY_GLINT_SPECIAL = specialGlint.addAttribute("UV3", GpuFormat.RG32_FLOAT).build();
 
+		var particle = VertexFormat.builder(0);
+		for (VertexFormatElement element : DefaultVertexFormat.PARTICLE.getElements()) {
+			particle.addAttribute(element.name(), element.format());
+		}
+		PARTICLE = particle.addAttribute(ENTITY_ATTRIBUTE, GpuFormat.RG16_UINT).build();
+
 		GLYPH = VertexFormat.builder(0).addAttribute("Position", GpuFormat.RGB32_FLOAT).addAttribute("UV0", GpuFormat.RG32_FLOAT)
 			.addAttribute("UV2", GpuFormat.RG16_SINT).addAttribute("Color", GpuFormat.RGBA8_UNORM)
 			.addAttribute("Normal", GpuFormat.RGBA8_SNORM).addAttribute(ENTITY_ID_ATTRIBUTE, GpuFormat.RGBA16_UINT)
@@ -71,8 +79,11 @@ public class IrisVertexFormats {
 			return TERRAIN;
 		} else if (Objects.equals(format, DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR)) {
 			return GLYPH;
-		} else if (Objects.equals(format, DefaultVertexFormat.POSITION_TEX_COLOR) && pipeline.equals(RenderPipelines.TEXT_SEE_THROUGH)) {
+		} else if (Objects.equals(format, DefaultVertexFormat.POSITION_TEX_COLOR) && pipeline.equals(RenderPipelines.text(
+			new RenderPipelines.TextParameters(TextRenderPipelineVariant.WORLD_SEE_THROUGH, null)))) {
 			return GLYPH;
+		} else if (Objects.equals(format, DefaultVertexFormat.PARTICLE)) {
+			return PARTICLE;
 		} else if (Objects.equals(format, DefaultVertexFormat.ENTITY)) {
 			return ENTITY;
 		} else if (Objects.equals(format, DefaultVertexFormat.ENTITY_GLINT_SPECIAL)) {

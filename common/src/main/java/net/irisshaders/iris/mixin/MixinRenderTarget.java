@@ -3,7 +3,6 @@ package net.irisshaders.iris.mixin;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.mixinterface.RenderTargetInterface;
@@ -60,7 +59,7 @@ public class MixinRenderTarget implements Blaze3dRenderTargetExt, RenderTargetIn
 			var device = IrisRenderSystem.getGlDevice();
 			var fbo = device.frameBufferCache().getFbo(device.directStateAccess(), List.of((FrameBufferAttachment) this.colorTexture),
 				(FrameBufferAttachment) this.depthTexture);
-			GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, fbo);
+			device.stateManager()._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, fbo);
 		}
 		var pipeline = Iris.getPipelineManager().getPipelineNullable();
 

@@ -18,9 +18,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(ClientLevel.ClientLevelData.class)
 public class MixinClientLevelData_DisableVoidPlane {
-	@Inject(method = "getHorizonHeight", at = @At("HEAD"), cancellable = true)
+	// TODO 26.4: do we need this
+	//@Inject(method = "getHorizonHeight", at = @At("HEAD"), cancellable = true)
 	private void iris$getHorizonHeight(CallbackInfoReturnable<Double> cir) {
-		FogType fogType = Minecraft.getInstance().gameRenderer.mainCamera().getFluidInCamera();
+		FogType fogType = Minecraft.getInstance().gameRenderer.mainCamera().getFogType();
 
 		if (fogType != FogType.NONE) {
 			cir.setReturnValue(Double.NEGATIVE_INFINITY);

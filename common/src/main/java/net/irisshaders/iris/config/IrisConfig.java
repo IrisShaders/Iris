@@ -5,8 +5,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.irisshaders.iris.Iris;
-import net.irisshaders.iris.compat.customizer.ShaderGuiSettings;
 import net.irisshaders.iris.gui.option.IrisVideoSettings;
+import net.irisshaders.iris.helpers.OptionalBoolean;
 import net.irisshaders.iris.pathways.colorspace.ColorSpace;
 import net.minecraft.resources.Identifier;
 
@@ -27,7 +27,6 @@ public class IrisConfig {
 	private static final String COMMENT = "This file stores configuration options for Iris, such as the currently active shaderpack";
 	private static final Gson GSON = new Gson();
 	private final Path propertiesPath;
-	private volatile ShaderGuiSettings shaderGuiSettings = ShaderGuiSettings.DEFAULT;
 	private final Path excludedPath;
 	/**
 	 * What shaders should be nuked.
@@ -54,12 +53,15 @@ public class IrisConfig {
 	 */
 	private boolean disableUpdateMessage;
 
+	private OptionalBoolean isAMDWorkaroundNeeded;
+
 	public IrisConfig(Path propertiesPath, Path excluded) {
 		shaderPackName = null;
 		enableShaders = true;
 		allowUnknownShaders = false;
 		enableDebugOptions = false;
 		disableUpdateMessage = false;
+		isAMDWorkaroundNeeded = OptionalBoolean.DEFAULT;
 		this.propertiesPath = propertiesPath;
 		this.excludedPath = excluded;
 	}
@@ -140,7 +142,6 @@ public class IrisConfig {
 	 */
 
 	public void load() throws IOException {
-		shaderGuiSettings = ShaderGuiSettings.DEFAULT;
 		if (Files.exists(excludedPath)) {
 			JsonArray json = JsonParser.parseString(Files.readString(excludedPath)).getAsJsonObject().getAsJsonArray("excluded");
 			for (int i = 0; i < json.size(); i++) {
@@ -169,12 +170,12 @@ public class IrisConfig {
 			properties.load(is);
 		}
 
-		shaderGuiSettings = ShaderGuiSettings.fromProperties(properties);
 		shaderPackName = properties.getProperty("shaderPack");
 		enableShaders = !"false".equals(properties.getProperty("enableShaders"));
 		allowUnknownShaders = "true".equals(properties.getProperty("allowUnknownShaders"));
 		enableDebugOptions = "true".equals(properties.getProperty("enableDebugOptions"));
 		disableUpdateMessage = "true".equals(properties.getProperty("disableUpdateMessage"));
+		isAMDWorkaroundNeeded = OptionalBoolean.valueOf(properties.getProperty("isAMDWorkaroundNeeded", "DEFAULT"));
 		try {
 			IrisVideoSettings.shadowDistance = Integer.parseInt(properties.getProperty("maxShadowRenderDistance", "32"));
 			IrisVideoSettings.colorSpace = ColorSpace.valueOf(properties.getProperty("colorSpace", "SRGB"));
@@ -199,22 +200,18 @@ public class IrisConfig {
 	 */
 	public void save() throws IOException {
 		Properties properties = new Properties();
-		shaderGuiSettings.writeTo(properties);
 		properties.setProperty("shaderPack", getShaderPackName().orElse(""));
 		properties.setProperty("enableShaders", Boolean.toString(enableShaders));
 		properties.setProperty("allowUnknownShaders", Boolean.toString(allowUnknownShaders));
 		properties.setProperty("enableDebugOptions", Boolean.toString(enableDebugOptions));
 		properties.setProperty("disableUpdateMessage", Boolean.toString(disableUpdateMessage));
 		properties.setProperty("maxShadowRenderDistance", String.valueOf(IrisVideoSettings.shadowDistance));
+		properties.setProperty("isAMDWorkaroundNeeded", isAMDWorkaroundNeeded.name());
 		properties.setProperty("colorSpace", IrisVideoSettings.colorSpace.name());
 		// NB: This uses ISO-8859-1 with unicode escapes as the encoding
 		try (OutputStream os = Files.newOutputStream(propertiesPath)) {
 			properties.store(os, COMMENT);
 		}
-	}
-
-	public ShaderGuiSettings getShaderGuiSettings() {
-		return shaderGuiSettings;
 	}
 
 	public boolean shouldAllowUnknownShaders() {
@@ -228,5 +225,13 @@ public class IrisConfig {
 	public void setUnknown(boolean b) throws IOException {
 		this.allowUnknownShaders = b;
 		save();
+	}
+
+	public OptionalBoolean isAMDWorkaroundNeeded() {
+		return isAMDWorkaroundNeeded;
+	}
+
+	public void setAMDWorkaroundNeeded(OptionalBoolean isAMDWorkaroundNeeded) {
+		this.isAMDWorkaroundNeeded = isAMDWorkaroundNeeded;
 	}
 }

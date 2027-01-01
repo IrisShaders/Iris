@@ -1,12 +1,11 @@
 plugins {
     id("java")
     id("idea")
-    id("net.fabricmc.fabric-loom") version ("1.19.4")
+    id("net.fabricmc.fabric-loom") version ("1.19.7")
     id("com.github.gmazzo.buildconfig") version "5.3.5"
 }
 
 repositories {
-    mavenCentral()
     mavenLocal()
     maven("https://maven.parchmentmc.org/")
     maven {
@@ -51,15 +50,13 @@ buildConfig {
 }
 
 dependencies {
-    testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     minecraft(group = "com.mojang", name = "minecraft", version = MINECRAFT_VERSION)
 
     implementation("net.fabricmc:fabric-loader:$FABRIC_LOADER_VERSION")
 
     compileOnly(fabricApi.module("fabric-resource-loader-v1", FABRIC_API_VERSION))
     compileOnly(fabricApi.module("fabric-block-getter-api-v2", FABRIC_API_VERSION))
-    compileOnly(fabricApi.module("fabric-renderer-api-v1", FABRIC_API_VERSION))
+//    compileOnly(fabricApi.module("fabric-renderer-api-v1", FABRIC_API_VERSION))
 
     implementation(SODIUM_DEPENDENCY_NEO)
     compileOnly("org.antlr:antlr4-runtime:4.13.1")
@@ -203,9 +200,4 @@ tasks {
 // This trick hides common tasks in the IDEA list.
 tasks.configureEach {
     group = null
-}
-
-
-tasks.test {
-    useJUnitPlatform()
 }

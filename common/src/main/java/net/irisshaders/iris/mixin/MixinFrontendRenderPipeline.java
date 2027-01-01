@@ -1,6 +1,6 @@
 package net.irisshaders.iris.mixin;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 import net.irisshaders.iris.mixinterface.FrontendRenderPipelineAccess;
 import org.jetbrains.annotations.Nullable;

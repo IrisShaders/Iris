@@ -3,7 +3,6 @@ package net.irisshaders.iris.opengl;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.backend.opengl.GlBuffer;
 import com.mojang.renderpearl.backend.opengl.GlSampler;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import com.mojang.renderpearl.backend.opengl.GlTextureView;
 import it.unimi.dsi.fastutil.objects.Object2IntAVLTreeMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -24,6 +23,8 @@ import org.lwjgl.opengl.GL31C;
 import org.lwjgl.opengl.GL32C;
 import org.lwjgl.opengl.GL40C;
 import org.lwjgl.opengl.GL43C;
+
+import java.util.List;
 
 public class GlShaderBindings implements AutoCloseable {
 	public final int program;
@@ -48,7 +49,7 @@ public class GlShaderBindings implements AutoCloseable {
 			counts[kind] += descriptor.count();
 		}
 		var sources = this.source.sources();
-		this.program = GlStateManager.glCreateProgram();
+		this.program = GL20C.glCreateProgram();
 		this.looseUniforms = new GlLooseUniforms(this.program);
 
 		try {
@@ -61,15 +62,15 @@ public class GlShaderBindings implements AutoCloseable {
 					case TESS_EVAL -> GL40C.GL_TESS_EVALUATION_SHADER;
 					case COMPUTE -> GL43C.GL_COMPUTE_SHADER;
 				};
-				int shader = GlStateManager.glCreateShader(type);
+				int shader = GL20C.glCreateShader(type);
 				this.shaders.put(entry.getKey(), shader);
-				GlStateManager.glShaderSource(shader, entry.getValue());
-				GlStateManager.glCompileShader(shader);
+				IrisRenderSystem.getGlStateManager().glShaderSource(shader, entry.getValue());
+				GL20C.glCompileShader(shader);
 
-				GlStateManager.glAttachShader(this.program, shader);
+				GL20C.glAttachShader(this.program, shader);
 			}
 
-			GlStateManager.glLinkProgram(this.program);
+			GL20C.glLinkProgram(this.program);
 		} catch (RuntimeException | Error failure) {
 			this.close();
 			throw failure;
@@ -82,9 +83,9 @@ public class GlShaderBindings implements AutoCloseable {
 		}
 
 		try {
-			if (GlStateManager.glGetProgrami(this.program, GL20C.GL_LINK_STATUS) == 0) {
+			if (GL20C.glGetProgrami(this.program, GL20C.GL_LINK_STATUS) == 0) {
 				for (var entry : this.shaders.object2IntEntrySet()) {
-					if (GlStateManager.glGetShaderi(entry.getIntValue(), GL20C.GL_COMPILE_STATUS) == 0) {
+					if (GL20C.glGetShaderi(entry.getIntValue(), GL20C.GL_COMPILE_STATUS) == 0) {
 						throw new IllegalStateException("failed to compile " + this.name + entry.getKey().extension + ": "
 							+ IrisRenderSystem.getShaderInfoLog(entry.getIntValue()));
 					}
@@ -100,21 +101,21 @@ public class GlShaderBindings implements AutoCloseable {
 	}
 
 	private void deleteShaders() {
-		this.shaders.values().forEach(GlStateManager::glDeleteShader);
+		this.shaders.values().forEach(GL20C::glDeleteShader);
 		this.shaders.clear();
 	}
 
 	public static void bindTexture(int target, int id) {
 		if (target == GL11C.GL_TEXTURE_2D) {
-			GlStateManager._bindTexture(id);
+			IrisRenderSystem.getGlStateManager()._bindTexture(id);
 		} else {
 			GL11C.glBindTexture(target, id);
 		}
 	}
 
 	private void assignBindings() {
-		int previous = GlStateManager._getInteger(GL20C.GL_CURRENT_PROGRAM);
-		GlStateManager._glUseProgram(this.program);
+		int previous = GL20C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
+		IrisRenderSystem.useProgram(this.program);
 
 		try {
 			for (var descriptor : this.source.layout().descriptors()) {
@@ -147,23 +148,25 @@ public class GlShaderBindings implements AutoCloseable {
 							}
 						}
 						case SAMPLER, IMAGE ->
-							GlStateManager._glUniform1i(GlStateManager._glGetUniformLocation(this.program, name), binding + i);
+							GL20C.glUniform1i(GL20C.glGetUniformLocation(this.program, name), binding + i);
 					}
 				}
 			}
 		} finally {
-			GlStateManager._glUseProgram(previous);
+			IrisRenderSystem.useProgram(previous);
 		}
 	}
 
 	public void bind(ProgramSamplers resources, DrawUniforms uniforms) {
 		this.finishCompilation();
-		GlStateManager._glUseProgram(this.program);
+		IrisRenderSystem.useProgram(this.program);
 		var buffers = resources.getPackSamplers().getBufferBindings(this.source.layout());
 		buffers.putAll(uniforms.uniformBuffers());
 
 		var frame = uniforms.frameUniforms();
-		if (frame != null && (this.frameUniforms != frame || this.frameRevision != frame.revision())) {
+		if (frame != null && this.bindings.containsKey(ShaderResourceLayout.FRAME_BLOCK)) {
+			buffers.put(ShaderResourceLayout.FRAME_BLOCK, List.of(frame.snapshot()));
+		} else if (frame != null && (this.frameUniforms != frame || this.frameRevision != frame.revision())) {
 			// Program-local values override the same names in the shared frame layout.
 			this.looseUniforms.upload(frame.getLayout().uniforms(), frame.data(), this.source.layout().uniforms().keySet());
 			this.frameUniforms = frame;
@@ -199,7 +202,7 @@ public class GlShaderBindings implements AutoCloseable {
 				case SAMPLER -> {
 					var samplerBinding = resources.getSamplers().get(descriptor.name());
 					var texture = samplerBinding.texture() == null ? null : samplerBinding.texture().resolve(samplerBinding.reference().type());
-					GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + binding);
+					IrisRenderSystem.getGlStateManager()._activeTexture(GL13C.GL_TEXTURE0 + binding);
 					if (texture == null) {
 						GL11C.glBindTexture(GL31C.GL_TEXTURE_BUFFER, Math.toIntExact(samplerBinding.texelBuffer().getAsLong()));
 						IrisRenderSystem.bindSamplerToUnit(binding, 0);
@@ -271,7 +274,7 @@ public class GlShaderBindings implements AutoCloseable {
 		if (this.references > 0 && --this.references == 0) {
 			this.frameUniforms = null;
 			this.deleteShaders();
-			GlStateManager.glDeleteProgram(this.program);
+			GL20C.glDeleteProgram(this.program);
 		}
 	}
 }

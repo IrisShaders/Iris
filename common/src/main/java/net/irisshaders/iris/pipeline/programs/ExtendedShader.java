@@ -5,8 +5,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.backend.opengl.GlConst;
 import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 import com.mojang.renderpearl.util.TextureViewAndSampler;
@@ -182,9 +182,9 @@ public class ExtendedShader implements AutoCloseable {
 
 		var formats = Collections.unmodifiableList(new ArrayList<>(vertexFormats));
 		return this.overrides.computeIfAbsent(new OverrideKey(source, original, formats),
-			key -> new FrontendRenderPipeline(original.name(), new IrisRenderPipeline(this, source, formats), formats,
+			key -> new FrontendRenderPipeline(original.name(), new IrisRenderPipeline(this, source, formats), original.usedVertexBufferSlots(),
 				original.uniformIndices(), original.uniforms(), original.colorTargetStates(), original.wantsDepthTexture(),
-				original.pushConstantSize()));
+				original.pushConstantSize(), original.subpass()));
 	}
 
 	public void apply(IrisRenderPass context, IrisRenderPipeline override, WorldRenderTargets.Phase phase, GpuFormat depthFormat,

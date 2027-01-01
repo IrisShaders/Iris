@@ -2,11 +2,11 @@ package net.irisshaders.iris.shadows;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.ints.Int2BooleanMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import net.irisshaders.iris.features.FeatureFlags;
+import net.irisshaders.iris.gl.IrisLimits;
 import net.irisshaders.iris.gl.IrisRenderSystem;
 import net.irisshaders.iris.gl.blending.BlendMode;
 import net.irisshaders.iris.gl.blending.BlendModeOverride;
@@ -117,7 +117,7 @@ public class ShadowCompositeRenderer {
 			}
 
 			var attachments = new ColorAttachmentPlan.Builder().program(source.getName(), drawBuffers, writesAlt)
-				.build(RenderSystem.getDevice().getDeviceInfo().limits().maxColorAttachments());
+				.build(IrisLimits.maxColorAttachments());
 			RenderFramebuffer framebuffer = renderTargets.createMergedFramebuffer(attachments);
 			pass.program = this.createProgram(source, flipped, flippedAtLeastOnceSnapshot, renderTargets,
 				attachments.program(source.getName()), drawBuffers);

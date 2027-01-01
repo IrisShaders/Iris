@@ -1,7 +1,6 @@
 package net.irisshaders.iris.opengl;
 
 import com.mojang.renderpearl.backend.opengl.GlBuffer;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.backend.ComputePipeline;
 import net.irisshaders.iris.gl.IrisRenderSystem;
@@ -75,7 +74,7 @@ public class GlComputePipeline implements ComputePipeline {
 		if (indirect == null) {
 			IrisRenderSystem.dispatchCompute(groups.x, groups.y, groups.z);
 		} else {
-			GlStateManager._glBindBuffer(GL43C.GL_DISPATCH_INDIRECT_BUFFER, ((GlBuffer) indirect.buffer()).handle());
+			GL43C.glBindBuffer(GL43C.GL_DISPATCH_INDIRECT_BUFFER, ((GlBuffer) indirect.buffer()).handle());
 			IrisRenderSystem.dispatchComputeIndirect(indirect.offset());
 		}
 	}

@@ -73,6 +73,16 @@ public abstract class ForwardingRenderPass implements RenderPassBackend {
 	}
 
 	@Override
+	public void nextSubpass() {
+		this.delegate.nextSubpass();
+	}
+
+	@Override
+	public void setViewport(int x, int y, int width, int height) {
+		this.delegate.setViewport(x, y, width, height);
+	}
+
+	@Override
 	public void draw(int count, int instances, int first, int firstInstance) {
 		this.beforeDraw();
 		this.delegate.draw(count, instances, first, firstInstance);

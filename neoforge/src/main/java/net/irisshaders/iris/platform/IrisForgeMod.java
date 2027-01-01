@@ -1,9 +1,12 @@
 package net.irisshaders.iris.platform;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.api.v0.IrisProgram;
 import net.irisshaders.iris.gui.screen.ShaderPackScreen;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.EntityRenderPipelineVariant;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -19,13 +22,15 @@ import java.util.List;
 public class IrisForgeMod {
 	public static List<KeyMapping> KEYLIST = new ArrayList<>();
 
+	private static RenderPipeline entityPipeline(EntityRenderPipelineVariant variant) {
+		return RenderPipelines.entity(new RenderPipelines.EntityParameters(variant, null));
+	}
+
 	public IrisForgeMod(IEventBus bus, ModContainer modContainer) {
 		bus.addListener(this::registerKeys);
 		modContainer.registerExtensionPoint(IConfigScreenFactory.class, (game, screen) -> new ShaderPackScreen(screen));
-		// NeoForge removed ENTITY_SMOOTH_CUTOUT_CULL and ENTITY_TRANSLUCENT_CULL from
-		// NeoForgeRenderPipelines in 26.3. The pipelines no longer exist, so nothing renders with them and
-		// there is nothing left to assign a shader program to. ENTITY_UNLIT_TRANSLUCENT still exists.
-		IrisApi.getInstance().assignPipeline(NeoForgeRenderPipelines.ENTITY_UNLIT_TRANSLUCENT, IrisProgram.ENTITIES_TRANSLUCENT);
+
+		IrisApi.getInstance().assignPipeline(entityPipeline(NeoForgeRenderPipelines.ENTITY_UNLIT_VARIANT), IrisProgram.ENTITIES_TRANSLUCENT);
 	}
 
 	public void registerKeys(RegisterKeyMappingsEvent event) {

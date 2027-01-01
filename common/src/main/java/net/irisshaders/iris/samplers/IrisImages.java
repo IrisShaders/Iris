@@ -1,9 +1,7 @@
 package net.irisshaders.iris.samplers;
 
 import com.google.common.collect.ImmutableSet;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.irisshaders.iris.gl.image.ImageHolder;
-import net.irisshaders.iris.gl.texture.InternalTextureFormat;
 import net.irisshaders.iris.shadows.ShadowRenderTargets;
 import net.irisshaders.iris.targets.CustomImage;
 import net.irisshaders.iris.targets.RenderTarget;
@@ -24,19 +22,11 @@ public class IrisImages {
 			}
 
 			renderTargets.createIfUnsure(index);
-			renderTargets.getOrCreate(index).enableStorage();
+			RenderTarget target = renderTargets.getOrCreate(index);
+			target.enableStorage();
 
 			// Note: image bindings *are* impacted by buffer flips.
-			Supplier<GpuTextureView> texture = () -> {
-				ImmutableSet<Integer> flippedBuffers = flipped.get();
-				RenderTarget target = renderTargets.getOrCreate(index);
-
-				return target.getTextureView(flippedBuffers.contains(index), false);
-			};
-
-			final InternalTextureFormat internalFormat = renderTargets.getOrCreate(i).getInternalFormat();
-
-			images.addTextureImage(texture, internalFormat, name);
+			images.addRenderTargetImage(target, () -> flipped.get().contains(index), name);
 		}
 	}
 
@@ -68,17 +58,10 @@ public class IrisImages {
 				continue;
 			}
 
-			shadowRenderTargets.getOrCreate(i).enableStorage();
-
-			Supplier<GpuTextureView> texture;
-			if (flipped == null) {
-				texture = () -> shadowRenderTargets.getOrCreate(index).getTextureView(shadowRenderTargets.isFlipped(index), false);
-			} else {
-				texture = () -> shadowRenderTargets.getOrCreate(index).getTextureView(flipped.contains(index), false);
-			}
-			InternalTextureFormat format = shadowRenderTargets.getColorTextureFormat(index);
-
-			images.addTextureImage(texture, format, "shadowcolorimg" + i);
+			RenderTarget target = shadowRenderTargets.getOrCreate(index);
+			target.enableStorage();
+			images.addRenderTargetImage(target, () -> flipped == null ? shadowRenderTargets.isFlipped(index) : flipped.contains(index),
+				"shadowcolorimg" + i);
 		}
 	}
 

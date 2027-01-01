@@ -3,7 +3,6 @@ package net.irisshaders.iris.mixin;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.irisshaders.iris.Iris;
-import net.irisshaders.iris.compat.customizer.ShaderGuiDiagnostics;
 import net.irisshaders.iris.gui.screen.ShaderPackScreen;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
@@ -36,7 +35,6 @@ public class MixinGameRenderer {
 
 	@Inject(method = "render", at = @At("HEAD"))
 	private void iris$startFrame(CallbackInfo ci) {
-		ShaderGuiDiagnostics.beginFrame();
 		// This allows certain functions like float smoothing to function outside a world.
 		CapturedRenderingState.INSTANCE.setRealTickDelta(this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true));
 		SystemTimeUniforms.COUNTER.beginFrame();

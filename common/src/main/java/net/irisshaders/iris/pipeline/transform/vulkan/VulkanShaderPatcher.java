@@ -81,6 +81,12 @@ public class VulkanShaderPatcher {
 	public static PatchedShader patch(Map<PatchShaderType, String> sources, SamplerBindingPlan samplers,
 		ColorAttachmentPlan.Program outputs, Predicate<String> registered, UniformPlan uniforms,
 		boolean vulkan, Int2IntMap buffers) {
+		return patch(sources, samplers, outputs, registered, uniforms, vulkan, buffers, Map.of());
+	}
+
+	public static PatchedShader patch(Map<PatchShaderType, String> sources, SamplerBindingPlan samplers,
+		ColorAttachmentPlan.Program outputs, Predicate<String> registered, UniformPlan uniforms,
+		boolean vulkan, Int2IntMap buffers, Map<String, Integer> storageImages) {
 
 		var trees = new EnumMap<PatchShaderType, TranslationUnit>(PatchShaderType.class);
 
@@ -97,7 +103,7 @@ public class VulkanShaderPatcher {
 		LayoutTransformer.transformGrouped(parser, trees, vulkan);
 
 		BitSet written = outputs == null ? null : remapFragmentOutputs(parser, trees.get(PatchShaderType.FRAGMENT), outputs);
-		ShaderResourceLayout layout = VulkanResourceTransformer.transform(parser, trees, registered, uniforms, vulkan);
+		ShaderResourceLayout layout = VulkanResourceTransformer.transform(parser, trees, registered, uniforms, vulkan, storageImages);
 
 		if (vulkan && samplers != null) {
 			layout = lowerStorageBufferHeap(parser, trees, layout, samplers.vulkanHeap().buffers(), buffers);

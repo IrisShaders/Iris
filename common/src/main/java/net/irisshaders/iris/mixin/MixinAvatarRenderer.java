@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(AvatarRenderer.class)
 public class MixinAvatarRenderer {
-	@WrapOperation(method = "renderHand", at = @At(value = "INVOKE",
+	@WrapOperation(method = "submitHand", at = @At(value = "INVOKE",
 		target = "Lnet/minecraft/client/renderer/rendertype/RenderTypes;entityTranslucent(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;"))
 	private RenderType iris$skinRenderType(Identifier skin, Operation<RenderType> original) {
 		return SkinRenderType.get(skin);

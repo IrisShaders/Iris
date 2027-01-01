@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
 import net.irisshaders.iris.vertices.BlockSensitiveBufferBuilder;
@@ -97,7 +97,7 @@ public abstract class MixinBufferBuilder implements VertexConsumer, BlockSensiti
 	@Shadow
 	public abstract VertexConsumer setNormal(float f, float g, float h);
 
-	@ModifyVariable(method = "<init>", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/vertex/VertexFormat;contains(Ljava/lang/String;)Z"), argsOnly = true)
+	@ModifyVariable(method = "<init>", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/VertexFormat;contains(Ljava/lang/String;)Z"), argsOnly = true)
 	private VertexFormat iris$extendFormat(VertexFormat format) {
 		injectNormalAndUV1 = false;
 
@@ -114,6 +114,9 @@ public abstract class MixinBufferBuilder implements VertexConsumer, BlockSensiti
 		} else if (format.equals(DefaultVertexFormat.ENTITY_GLINT_SPECIAL) || format.equals(IrisVertexFormats.ENTITY_GLINT_SPECIAL)) {
 			extending = true;
 			return IrisVertexFormats.ENTITY_GLINT_SPECIAL;
+		} else if (format.equals(DefaultVertexFormat.PARTICLE) || format.equals(IrisVertexFormats.PARTICLE)) {
+			extending = true;
+			return IrisVertexFormats.PARTICLE;
 		} else if (format.equals(DefaultVertexFormat.POSITION_TEX_LIGHTMAP_COLOR) || format.equals(IrisVertexFormats.GLYPH)) {
 			extending = true;
 			injectNormalAndUV1 = true;
@@ -153,8 +156,12 @@ public abstract class MixinBufferBuilder implements VertexConsumer, BlockSensiti
 
 		if (entityOffset != IRIS$UNKNOWN_OFFSET) {
 			long offset = this.vertexPointer + entityOffset;
-			MemoryUtil.memPutShort(offset, (short) currentBlock);
-			MemoryUtil.memPutShort(offset + 2, currentRenderType);
+			if (this.format == IrisVertexFormats.PARTICLE) {
+				MemoryUtil.memPutInt(offset, CapturedRenderingState.INSTANCE.getCurrentRenderedParticle());
+			} else {
+				MemoryUtil.memPutShort(offset, (short) currentBlock);
+				MemoryUtil.memPutShort(offset + 2, currentRenderType);
+			}
 		}
 
 		if (entityIdOffset != IRIS$UNKNOWN_OFFSET) {

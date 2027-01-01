@@ -1,13 +1,12 @@
 package net.irisshaders.iris.vulkan;
 
 import com.mojang.renderpearl.backend.vulkan.VulkanGpuBuffer;
-import com.mojang.renderpearl.backend.vulkan.VulkanGpuTextureView;
 import net.irisshaders.iris.pipeline.transform.ShaderResourceLayout;
 import net.irisshaders.iris.samplers.ProgramSamplers;
 import net.irisshaders.iris.samplers.SamplerHeapLayout;
+import net.irisshaders.iris.samplers.VulkanHeapLayout;
 import net.irisshaders.iris.uniforms.buffer.DrawUniforms;
 import org.lwjgl.system.MemoryStack;
-import org.lwjgl.vulkan.KHRPushDescriptor;
 import org.lwjgl.vulkan.VK10;
 import org.lwjgl.vulkan.VkCommandBuffer;
 import org.lwjgl.vulkan.VkDescriptorBufferInfo;
@@ -22,6 +21,7 @@ public class VulkanShaderBindings {
 	private final VulkanPackResources pack;
 	private final List<SamplerHeapLayout.Slot> drawSlots;
 	private final List<ShaderResourceLayout.Descriptor> drawResources;
+	private final int[] storageImages;
 	private final long drawLayout;
 
 	public VulkanShaderBindings(ProgramSamplers resources, net.irisshaders.iris.pipeline.transform.PatchedShader shader) {
@@ -32,6 +32,8 @@ public class VulkanShaderBindings {
 			.map(d -> SamplerHeapLayout.Type.valueOf(d.type())).collect(java.util.stream.Collectors.toSet());
 		this.drawResources = shader.layout().descriptors().stream().filter(d -> d.set() == SamplerHeapLayout.DRAW_DESCRIPTOR_SET
 			&& d.kind() != ShaderResourceLayout.Kind.SAMPLER).toList();
+		this.storageImages = shader.layout().descriptors().stream().filter(d -> d.kind() == ShaderResourceLayout.Kind.IMAGE)
+			.mapToInt(d -> d.binding() - VulkanHeapLayout.STORAGE_IMAGES_BINDING).distinct().toArray();
 		if (shader.layout().uniformBufferSize() > 0) {
 			try (var stack = MemoryStack.stackPush()) {
 				var properties = VkPhysicalDeviceProperties.calloc(stack);
@@ -52,6 +54,7 @@ public class VulkanShaderBindings {
 		var entries = this.pack.resolve(this.resources);
 		this.pack.update(entries);
 		var heap = this.pack.getSamplerHeap();
+		heap.updateStorageImages(this.storageImages);
 		heap.bind(command, bindPoint);
 		int count = this.drawSlots.size() + this.drawResources.size();
 		if (count == 0) return;
@@ -78,14 +81,6 @@ public class VulkanShaderBindings {
 			for (int i = 0; i < this.drawResources.size(); i++) {
 				var descriptor = this.drawResources.get(i);
 				var write = writes.get(this.drawSlots.size() + i).sType$Default().dstBinding(descriptor.binding()).descriptorType(descriptorType(descriptor));
-				if (descriptor.kind() == ShaderResourceLayout.Kind.IMAGE) {
-					var image = this.resources.getImages().get(descriptor.name());
-					var info = VkDescriptorImageInfo.calloc(1, stack);
-					info.get(0).imageView(image.image() == null ? ((VulkanGpuTextureView) image.texture().get()).vkImageView() : image.image().get().getView())
-						.imageLayout(VK10.VK_IMAGE_LAYOUT_GENERAL);
-					write.descriptorCount(1).pImageInfo(info);
-					continue;
-				}
 				var slices = uniforms.uniformBuffers().get(descriptor.name());
 				var info = VkDescriptorBufferInfo.calloc(slices.size(), stack);
 				for (int j = 0; j < slices.size(); j++) {
@@ -94,7 +89,7 @@ public class VulkanShaderBindings {
 				}
 				write.descriptorCount(slices.size()).pBufferInfo(info);
 			}
-			KHRPushDescriptor.vkCmdPushDescriptorSetKHR(command, bindPoint, layout, SamplerHeapLayout.DRAW_DESCRIPTOR_SET, writes);
+			VulkanCommandBridge.bindDrawDescriptors(command, bindPoint, layout, this.drawLayout, writes, stack);
 		}
 	}
 

@@ -1,17 +1,14 @@
 package net.irisshaders.iris.targets.backed;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.irisshaders.iris.gl.sampler.GlSampler;
 import net.irisshaders.iris.gl.texture.TextureAccess;
 import net.irisshaders.iris.gl.texture.TextureType;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 
-import java.util.Objects;
 import java.util.Random;
 import java.util.function.IntSupplier;
 
-public class NativeImageBackedNoiseTexture extends DynamicTexture implements TextureAccess {
+public class NativeImageBackedNoiseTexture extends NativeImageBackedTexture implements TextureAccess {
 	public NativeImageBackedNoiseTexture(int size) {
 		super(() -> "Noise / " + size, create(size));
 	}
@@ -29,13 +26,6 @@ public class NativeImageBackedNoiseTexture extends DynamicTexture implements Tex
 		}
 
 		return image;
-	}
-
-	@Override
-	public void upload() {
-		NativeImage image = Objects.requireNonNull(getPixels());
-
-		RenderSystem.getDevice().createCommandEncoder().writeToTexture(this.texture, image);
 	}
 
 	@Override

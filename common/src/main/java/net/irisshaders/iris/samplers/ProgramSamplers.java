@@ -6,11 +6,13 @@ import net.irisshaders.iris.gl.image.ImageHolder;
 import net.irisshaders.iris.gl.sampler.SamplerHolder;
 import net.irisshaders.iris.gl.texture.InternalTextureFormat;
 import net.irisshaders.iris.pipeline.transform.ShaderResourceLayout;
+import net.irisshaders.iris.targets.RenderTarget;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.IntFunction;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -146,6 +148,12 @@ public class ProgramSamplers implements SamplerHolder, ImageHolder {
 	}
 
 	@Override
+	public void addRenderTargetImage(RenderTarget target, BooleanSupplier alt, String name) {
+		this.addImageBinding(new ImageBinding(() -> target.getTextureView(alt.getAsBoolean(), false), null, target.getInternalFormat(),
+			() -> new RenderTargetImage(target, alt.getAsBoolean())), name);
+	}
+
+	@Override
 	public void addImage(Supplier<IrisImage> image, InternalTextureFormat format, String name) {
 		this.addImageBinding(new ImageBinding(null, image, format), name);
 	}
@@ -161,6 +169,13 @@ public class ProgramSamplers implements SamplerHolder, ImageHolder {
 	public record SamplerBinding(PackSamplers.Reference reference, TextureBinding texture, LongSupplier texelBuffer) {
 	}
 
-	public record ImageBinding(Supplier<GpuTextureView> texture, Supplier<IrisImage> image, InternalTextureFormat format) {
+	public record ImageBinding(Supplier<GpuTextureView> texture, Supplier<IrisImage> image, InternalTextureFormat format,
+		Supplier<RenderTargetImage> renderTarget) {
+		public ImageBinding(Supplier<GpuTextureView> texture, Supplier<IrisImage> image, InternalTextureFormat format) {
+			this(texture, image, format, null);
+		}
+	}
+
+	public record RenderTargetImage(RenderTarget target, boolean alt) {
 	}
 }

@@ -2,7 +2,6 @@ package net.irisshaders.iris.gl.shader;
 
 import com.google.common.collect.ImmutableList;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.compat.dh.DHCompat;
 import net.irisshaders.iris.gl.IrisLimits;
@@ -73,11 +72,13 @@ public class StandardMacros {
 		define(standardDefines, "IRIS_HAS_TRANSLUCENCY_SORTING");
 		define(standardDefines, "IRIS_INLINE_GLINT");
 		define(standardDefines, "IRIS_TAG_SUPPORT", "2");
+		define(standardDefines, "IRIS_PARTICLE_PROPERTIES_SUPPORT");
 
 
 		if (IrisPlatformHelpers.getInstance().isModLoaded("distanthorizons") && DHCompat.hasRenderingEnabled()) {
 			define(standardDefines, "DISTANT_HORIZONS");
 			define(standardDefines, "DISTANT_HORIZONS_TEXTURES");
+			define(standardDefines, "DISTANT_HORIZONS_EXTENDED_DATA");
 		}
 
 		if (IrisPlatformHelpers.getInstance().isModLoaded("continuity")) {
@@ -108,6 +109,10 @@ public class StandardMacros {
 		define(standardDefines, "DH_BLOCK_GRASS", String.valueOf(13));
 		define(standardDefines, "DH_BLOCK_AIR", String.valueOf(14));
 		define(standardDefines, "DH_BLOCK_ILLUMINATED", String.valueOf(15));
+
+		define(standardDefines, "DH_RENDER_PASS_OPAQUE", String.valueOf(0));
+		define(standardDefines, "DH_RENDER_PASS_OPAQUE_WITHOUT_SSAO", String.valueOf(1));
+		define(standardDefines, "DH_RENDER_PASS_TRANSPARENT", String.valueOf(2));
 
 		define(standardDefines, "MC_NORMAL_MAP");
 		define(standardDefines, "MC_SPECULAR_MAP");
@@ -214,7 +219,7 @@ public class StandardMacros {
 	 * @see <a href="https://github.com/sp614x/optifine/blob/9c6a5b5326558ccc57c6490b66b3be3b2dc8cbef/OptiFineDoc/doc/shaders.txt#L705-L707">Optifine Doc for GLSL Version</a>
 	 */
 	public static String getGlVersion(int name) {
-		String info = GlStateManager._getString(name);
+		String info = GL20C.glGetString(name);
 
 		Matcher matcher = SEMVER_PATTERN.matcher(Objects.requireNonNull(info));
 
@@ -329,7 +334,7 @@ public class StandardMacros {
 
 	public static Set<String> getGlExtensions() {
 		// In OpenGL Core, we must use a new way of retrieving extensions.
-		int numExtensions = GlStateManager._getInteger(GL30C.GL_NUM_EXTENSIONS);
+		int numExtensions = GL30C.glGetInteger(GL30C.GL_NUM_EXTENSIONS);
 
 		String[] extensions = new String[numExtensions];
 

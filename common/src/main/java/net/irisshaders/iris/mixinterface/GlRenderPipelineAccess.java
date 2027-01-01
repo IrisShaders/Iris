@@ -1,7 +1,7 @@
 package net.irisshaders.iris.mixinterface;
 
-import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 
 public interface GlRenderPipelineAccess {
-	BackendRenderPipeline.CreateInfo getCreateInfo();
+	CompiledRenderPipeline.CreateInfo getCreateInfo();
 }

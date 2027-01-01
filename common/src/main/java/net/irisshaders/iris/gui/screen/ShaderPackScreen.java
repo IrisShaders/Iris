@@ -141,7 +141,14 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+	protected void extractMenuBackground(final GuiGraphicsExtractor graphics) {
+		if (!this.guiHidden) {
+			super.extractMenuBackground(graphics);
+		}
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
 		notifier.onNewFrame();
 		backgroundInit = 1.0f;
 
@@ -168,11 +175,12 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 
 		if (this.draggedButton != null) {
 			// only render dragged button from realtime settings, everything else is hidden
-			this.draggedButton.render(guiGraphics, mouseX, mouseY, delta, false);
+			this.draggedButton.render(guiGraphics, guiGraphics.mouseX(), guiGraphics.mouseY(),
+				guiGraphics.deltaTracker().getGameTimeDeltaPartialTick(false), false);
 		} else if (!this.guiHidden) {
-			super.extractRenderState(guiGraphics, mouseX, mouseY, delta);
+			super.extractRenderState(guiGraphics);
 		} else {
-			this.showHideButton.extractRenderState(guiGraphics, mouseX, mouseY, delta);
+			this.showHideButton.extractRenderState(guiGraphics);
 		}
 
 		float previousHoverTimer = this.guiButtonHoverTimer;
@@ -228,9 +236,9 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 
 
 	@Override // remove the darkening background
-	public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+	public void extractBackground(GuiGraphicsExtractor guiGraphics) {
 		if (this.draggedButton == null) {
-			super.extractBackground(guiGraphics, mouseX, mouseY, delta);
+			super.extractBackground(guiGraphics);
 		}
 	}
 
@@ -252,6 +260,10 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 
 	public void setdraggedButton(@Nullable AbstractElementWidget<?> widget) {
 		this.draggedButton = widget;
+	}
+
+	public boolean isDraggingRealtimeSlider() {
+		return this.draggedButton != null;
 	}
 
 	// The iris buttons only hear about mouse stuff directly above them, this tells them about any release
@@ -437,7 +449,7 @@ public class ShaderPackScreen extends Screen implements HudHideable {
 			}
 		} else if (event.isCycleFocus()) {
 			if (!optionMenuOpen) {
-				shaderPackList.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+				shaderPackList.keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
 			}
 
 			this.optionMenuOpen = !this.optionMenuOpen;

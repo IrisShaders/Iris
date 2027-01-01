@@ -11,6 +11,7 @@ import net.irisshaders.iris.compat.dh.DHCompat;
 import net.irisshaders.iris.gl.sampler.GlSampler;
 import net.irisshaders.iris.gl.sampler.SamplerHolder;
 import net.irisshaders.iris.gl.texture.TextureAccess;
+import net.irisshaders.iris.mixin.LevelRendererAccessor;
 import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.pipeline.programs.IrisBindings;
@@ -21,7 +22,8 @@ import net.irisshaders.iris.shadows.ShadowRenderTargets;
 import net.irisshaders.iris.targets.CustomImage;
 import net.irisshaders.iris.targets.RenderTargetMipmapState;
 import net.irisshaders.iris.targets.RenderTargets;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureHandle;
 
 import java.util.List;
 import java.util.OptionalDouble;
@@ -176,27 +178,36 @@ public class IrisSamplers {
 		return samplers.hasSampler("normals") || samplers.hasSampler("specular");
 	}
 
-	public static void addLevelSamplers(SamplerHolder samplers, WorldRenderingPipeline pipeline, AbstractTexture whitePixel,
+	public static void addLevelSamplers(SamplerHolder samplers, WorldRenderingPipeline pipeline, TextureHandle whitePixel,
 		boolean hasTexture, boolean hasLightmap, boolean hasOverlay) {
+		samplers.addTextureSampler(new SamplerHolder.TextureBinding("waterMaskSampler", () -> {
+			if (Minecraft.getInstance().levelRenderer == null) return whitePixel.textureView();
+			try {
+				return ((LevelRendererAccessor) Minecraft.getInstance().levelRenderer).getTargets().waterMask.get().getColorTextureView();
+			} catch (Exception e) {
+				return whitePixel.textureView();
+			}
+		}, () -> GlSampler.NEAREST, () -> RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST)), false, "waterMaskSampler");
+
 		if (hasTexture) {
 			samplers.addExternalSampler(ALBEDO_TEXTURE_UNIT, "tex", "texture", "gtexture", "u_MainSampler", "Sampler0");
 		} else {
 			// TODO: Rebind unbound sampler IDs instead of hardcoding a list...
-			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::getTextureView, () -> GlSampler.NEAREST),
+			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::textureView, () -> GlSampler.NEAREST),
 				false, "tex", "texture", "gtexture", "u_MainSampler", "Sampler0", "gcolor", "colortex0");
 		}
 
 		if (hasLightmap) {
 			samplers.addExternalSampler(LIGHTMAP_TEXTURE_UNIT, "lightmap", "Sampler2");
 		} else {
-			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::getTextureView, () -> GlSampler.NEAREST),
+			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::textureView, () -> GlSampler.NEAREST),
 				false, "lightmap", "Sampler2");
 		}
 
 		if (hasOverlay) {
 			samplers.addExternalSampler(OVERLAY_TEXTURE_UNIT, "iris_overlay", "Sampler1");
 		} else {
-			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::getTextureView, () -> GlSampler.NEAREST),
+			samplers.addTextureSampler(new SamplerHolder.TextureBinding(whitePixel, whitePixel::textureView, () -> GlSampler.NEAREST),
 				false, "iris_overlay", "Sampler1");
 		}
 

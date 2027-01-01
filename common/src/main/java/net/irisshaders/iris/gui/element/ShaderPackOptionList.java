@@ -15,6 +15,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
@@ -23,7 +24,6 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
@@ -84,7 +84,7 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		if (transition < 0.02f)
 			return;
 		int col = ARGB.colorFromFloat(transition, 1.0f, 1.0f, 1.0f);
-		pAbstractSelectionList0.blit(RenderPipelines.GUI_TEXTURED, MENU_LIST_BACKGROUND, this.getX(), this.getY(), (float) this.getRight(),
+		pAbstractSelectionList0.blit(GuiPipeline.TEXTURED, MENU_LIST_BACKGROUND, this.getX(), this.getY(), (float) this.getRight(),
 			(float) (this.getBottom() + (int) this.scrollAmount()), this.getWidth(), this.getHeight(), 32, 32, col);
 	}
 
@@ -98,9 +98,9 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		//RenderSystem.enableBlend();
 		//RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, Math.max(screen.listTransition.getAsFloat(), 0.01f));
 		int col = ARGB.colorFromFloat(transition, 1.0f, 1.0f, 1.0f);
-		pAbstractSelectionList0.blit(RenderPipelines.GUI_TEXTURED, CreateWorldScreen.HEADER_SEPARATOR, this.getX(), this.getY() - 2, 0.0F,
+		pAbstractSelectionList0.blit(GuiPipeline.TEXTURED, CreateWorldScreen.HEADER_SEPARATOR, this.getX(), this.getY() - 2, 0.0F,
 			0.0F, this.getWidth(), 2, 32, 2, col);
-		pAbstractSelectionList0.blit(RenderPipelines.GUI_TEXTURED, CreateWorldScreen.FOOTER_SEPARATOR, this.getX(), this.getBottom(), 0.0F,
+		pAbstractSelectionList0.blit(GuiPipeline.TEXTURED, CreateWorldScreen.FOOTER_SEPARATOR, this.getX(), this.getBottom(), 0.0F,
 			0.0F, this.getWidth(), 2, 32, 2, col);
 		//if (transition < 0.99f) pAbstractSelectionList0.flush();
 		//RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
@@ -160,7 +160,10 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean isHovered, float tickDelta) {
+		public void extractContent(GuiGraphicsExtractor guiGraphics, boolean isHovered) {
+			int mouseX = guiGraphics.mouseX();
+			int mouseY = guiGraphics.mouseY();
+			float tickDelta = guiGraphics.deltaTracker().getGameTimeDeltaPartialTick(false);
 			this.cachedWidth = getContentWidth();
 			this.cachedPosX = getContentX();
 
@@ -185,9 +188,9 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		}
 
 		public int getHoveredWidget(int mouseX) {
-			float positionAcrossWidget = ((float) Mth.clamp(mouseX - cachedPosX, 0, cachedWidth)) / cachedWidth;
+			float positionAcrossWidget = ((float) Math.clamp(mouseX - cachedPosX, 0, cachedWidth)) / cachedWidth;
 
-			return Mth.clamp((int) Math.floor(widgets.size() * positionAcrossWidget), 0, widgets.size() - 1);
+			return Math.clamp((int) Math.floor(widgets.size() * positionAcrossWidget), 0, widgets.size() - 1);
 		}
 
 		@Override
@@ -263,7 +266,10 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, boolean isHovered, float tickDelta) {
+		public void extractContent(GuiGraphicsExtractor guiGraphics, boolean isHovered) {
+			int mouseX = guiGraphics.mouseX();
+			int mouseY = guiGraphics.mouseY();
+			float tickDelta = guiGraphics.deltaTracker().getGameTimeDeltaPartialTick(false);
 			// Draw dividing line
 			int x = getX();
 			int y = getY();
