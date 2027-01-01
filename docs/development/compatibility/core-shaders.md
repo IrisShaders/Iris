@@ -36,3 +36,7 @@ By providing a high degree of control over Minecraft's rendering, Iris allows sh
 Though it is possible to fix many compatibility issues between shader packs and mods through improving the implementation of shader mods like Iris, some sources of compatibility issues fundamentally cannot be fixed. Custom shader programs are one example.
 
 As a result, it is strongly advised that mods that wish to maintain compatibility with Iris shader packs avoid using their own shader programs if at all possible. If mods do use shaders for some rendering, for the purposes of compatibility with mods like Canvas and Iris, it is recommended to create fallback rendering pathways that do not use custom shaders.
+
+## Exception: CustomiZer 3D armor
+
+CustomiZer stores the geometry of its 3D armor in the armor texture, and its core entity shader decodes it. This only changes the vertex inputs, so Iris can run the same decoding before the vertex shader of the shader pack. This is only done while a loaded resource pack contains that shader, and only if the GPU supports subgroup votes in vertex shaders.

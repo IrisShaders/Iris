@@ -13,6 +13,7 @@ import net.irisshaders.iris.gl.texture.TextureType;
 import net.irisshaders.iris.mixin.GlStateManagerAccessor;
 import net.irisshaders.iris.mixin.GpuDeviceAccessor;
 import net.irisshaders.iris.pipeline.GraphicsBackend;
+import net.irisshaders.iris.vulkan.VulkanCommandBridge;
 import net.irisshaders.iris.vulkan.VulkanShaderFeatures;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
@@ -33,9 +34,15 @@ import org.lwjgl.opengl.GL43C;
 import org.lwjgl.opengl.GL45C;
 import org.lwjgl.opengl.GL46C;
 import org.lwjgl.opengl.KHRParallelShaderCompile;
+import org.lwjgl.opengl.KHRShaderSubgroup;
 import org.lwjgl.opengl.NVXGPUMemoryInfo;
 import org.lwjgl.opengl.ATIMeminfo;
+import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
+import org.lwjgl.vulkan.VK10;
+import org.lwjgl.vulkan.VK11;
+import org.lwjgl.vulkan.VkPhysicalDeviceProperties2;
+import org.lwjgl.vulkan.VkPhysicalDeviceSubgroupProperties;
 
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
@@ -59,6 +66,25 @@ public class IrisRenderSystem {
 	private static int[] samplers;
 	private static int lastTex = -1;
 	private static boolean cullingState;
+
+	/**
+	 * Whether vertex shaders can use the vote operations of GL_KHR_shader_subgroup_vote.
+	 */
+	public static boolean supportsVertexSubgroupVote() {
+		if (GraphicsBackend.isOpenGL()) {
+			return GL.getCapabilities().GL_KHR_shader_subgroup
+				&& (GL43C.glGetInteger(KHRShaderSubgroup.GL_SUBGROUP_SUPPORTED_STAGES_KHR) & GL43C.GL_VERTEX_SHADER_BIT) != 0
+				&& (GL43C.glGetInteger(KHRShaderSubgroup.GL_SUBGROUP_SUPPORTED_FEATURES_KHR) & KHRShaderSubgroup.GL_SUBGROUP_FEATURE_VOTE_BIT_KHR) != 0;
+		}
+
+		try (var stack = MemoryStack.stackPush()) {
+			var subgroup = VkPhysicalDeviceSubgroupProperties.calloc(stack).sType$Default();
+			var properties = VkPhysicalDeviceProperties2.calloc(stack).sType$Default().pNext(subgroup.address());
+			VK11.vkGetPhysicalDeviceProperties2(VulkanCommandBridge.getDevice().vkDevice().getPhysicalDevice(), properties);
+			return (subgroup.supportedStages() & VK10.VK_SHADER_STAGE_VERTEX_BIT) != 0
+				&& (subgroup.supportedOperations() & VK11.VK_SUBGROUP_FEATURE_VOTE_BIT) != 0;
+		}
+	}
 
 	public static void initRenderer() {
 		if (GraphicsBackend.isOpenGL()) {
