@@ -20,6 +20,7 @@ import it.unimi.dsi.fastutil.ints.Int2IntMap;
 import it.unimi.dsi.fastutil.ints.Int2IntMaps;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import net.irisshaders.iris.Iris;
+import net.irisshaders.iris.compat.customizer.CustomizerArmor;
 import net.irisshaders.iris.gl.IrisLimits;
 import net.irisshaders.iris.gl.blending.AlphaTest;
 import net.irisshaders.iris.gl.shader.ShaderCompileException;
@@ -362,9 +363,12 @@ public class TransformPatcher {
 		String tessEval, String fragment, AlphaTest alpha, boolean isLines, boolean isClouds, boolean hasChunkOffset,
 		ShaderAttributeInputs inputs, Object2ObjectMap<Tri<String, TextureType, TextureStage>, String> textureMap,
 		Set<String> textureOverrides) {
+		// Armor shares its vertex format with other lit, textured models.
+		boolean customizerArmor = CustomizerArmor.isActive() && !isClouds && inputs.hasOverlay() && inputs.hasTex() && inputs.hasNormal()
+			&& !inputs.isText() && !inputs.isNewLines() && !inputs.isGlint();
 		return transform(name, vertex, geometry, tessControl, tessEval, fragment,
 			new VanillaParameters(Patch.VANILLA, textureMap, textureOverrides, alpha, isLines, isClouds, hasChunkOffset, inputs,
-				geometry != null, tessControl != null || tessEval != null));
+				geometry != null, tessControl != null || tessEval != null, customizerArmor));
 	}
 
 	public static Map<PatchShaderType, String> patchDHTerrain(String name, String vertex, String tessControl, String tessEval,

@@ -1,5 +1,6 @@
 package net.irisshaders.iris.mixin.texture;
 
+import net.irisshaders.iris.compat.customizer.CustomizerArmor;
 import net.irisshaders.iris.pbr.format.TextureFormatLoader;
 import net.irisshaders.iris.pbr.texture.PBRTextureManager;
 import net.irisshaders.iris.uniforms.CapturedRenderingState;
@@ -25,6 +26,7 @@ public class MixinTextureManager {
 			TextureFormatLoader.reload(reload.resourceManager());
 			PBRTextureManager.INSTANCE.clear();
 			CapturedRenderingState.INSTANCE.incrementTextureReloadCount();
+			CustomizerArmor.reload(reload.resourceManager());
 		}, reloadExecutor));
 	}
 

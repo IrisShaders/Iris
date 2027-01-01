@@ -16,17 +16,19 @@ public class VanillaParameters extends GeometryInfoParameters {
 	public final boolean hasChunkOffset;
 	private final boolean isLines;
 	private final boolean isClouds;
+	private final boolean customizerArmor;
 	// WARNING: adding new fields requires updating hashCode and equals methods!
 
 	public VanillaParameters(Patch patch, Object2ObjectMap<Tri<String, TextureType, TextureStage>, String> textureMap,
 		Set<String> textureOverrides, AlphaTest alpha, boolean isLines, boolean isClouds, boolean hasChunkOffset,
-		ShaderAttributeInputs inputs, boolean hasGeometry, boolean hasTesselation) {
+		ShaderAttributeInputs inputs, boolean hasGeometry, boolean hasTesselation, boolean customizerArmor) {
 		super(patch, textureMap, textureOverrides, hasGeometry, hasTesselation);
 		this.alpha = alpha;
 		this.isLines = isLines;
 		this.isClouds = isClouds;
 		this.hasChunkOffset = hasChunkOffset;
 		this.inputs = inputs;
+		this.customizerArmor = customizerArmor;
 	}
 
 	public boolean isLines() {
@@ -35,6 +37,10 @@ public class VanillaParameters extends GeometryInfoParameters {
 
 	public boolean isClouds() {
 		return isClouds;
+	}
+
+	public boolean hasCustomizerArmor() {
+		return customizerArmor;
 	}
 
 	@Override
@@ -56,6 +62,7 @@ public class VanillaParameters extends GeometryInfoParameters {
 		result = prime * result + (hasChunkOffset ? 1231 : 1237);
 		result = prime * result + (isLines ? 1231 : 1237);
 		result = prime * result + (isClouds ? 1231 : 1237);
+		result = prime * result + (customizerArmor ? 1231 : 1237);
 		return result;
 	}
 
@@ -81,6 +88,8 @@ public class VanillaParameters extends GeometryInfoParameters {
 		if (hasChunkOffset != other.hasChunkOffset)
 			return false;
 		if (isClouds != other.isClouds)
+			return false;
+		if (customizerArmor != other.customizerArmor)
 			return false;
 		return isLines == other.isLines;
 	}

@@ -6,6 +6,7 @@ import io.github.douira.glsl_transformer.ast.query.Root;
 import io.github.douira.glsl_transformer.ast.transform.ASTInjectionPoint;
 import io.github.douira.glsl_transformer.ast.transform.ASTParser;
 import io.github.douira.glsl_transformer.util.Type;
+import net.irisshaders.iris.compat.customizer.CustomizerArmorTransformer;
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 import net.irisshaders.iris.pipeline.transform.parameter.VanillaParameters;
 
@@ -120,5 +121,8 @@ public class VanillaCoreTransformer {
 			addIfNotExists(root, t, tree, "iris_UV2", Type.F32VEC2, StorageType.IN);
 		}
 
+		if (parameters.type == PatchShaderType.VERTEX && parameters.hasCustomizerArmor()) {
+			CustomizerArmorTransformer.inject(t, tree, root);
+		}
 	}
 }
