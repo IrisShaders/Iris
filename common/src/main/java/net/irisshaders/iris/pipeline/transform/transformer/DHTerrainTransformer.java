@@ -49,7 +49,8 @@ public class DHTerrainTransformer {
 			tree.parseAndInjectNodes(t, ASTInjectionPoint.BEFORE_DECLARATIONS, "uniform sampler2D dhBlockAtlas;", """
 					bool dh_hasTexture() { return iris_TexId.x != 0u; }""", """
 					vec2 dh_blockFaceUv() {
-						vec3 pos = fract(iris_vBlockPos);
+						// wrapping here breaks mip maps at block edges
+						vec3 pos = iris_vBlockPos;
 					      switch (iris_TexId.y)
 					      {
 					          case 0u: return vec2(pos.x, 1.0 - pos.z); // down
