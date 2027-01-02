@@ -67,5 +67,11 @@
   "label.iris.true": "Вкл",
   "label.iris.false": "Выкл",
   "modmenu.summaryTranslation.iris": "Современный графический мод для загрузки существующих наборов шейдеров Optifine.",
-  "modmenu.descriptionTranslation.iris": "Современный графический мод для Minecraft, предназначенный для загрузки существующих наборов шейдеров формата Optifine."
+  "modmenu.descriptionTranslation.iris": "Современный графический мод для Minecraft, предназначенный для загрузки существующих наборов шейдеров формата Optifine.",
+  "iris.shaders.debug.restartNoDebug": "Была включена отладка шадера; отладка OpenGL не поддерживается на NeoForge.",
+  "iris.keybind.wireframe": "Просмотр сетки (одиночная игра)",
+  "iris.load.failure.shader": "Не удалось загрузить набор шейдеров. Сообщите об ошибке его разработчику. ",
+  "options.iris.colorSpace": "Цветовое пространство",
+  "iris.load.failure.generic": "Iris не удалось загрузить набор шейдеров; сообщите об ошибке разработчикам Iris. ",
+  "options.iris.colorSpace.sodium_tooltip": "Цветовое пространство для адаптации изображения. Работает поверх наборов шейдеров. Используйте SRGB, если не уверены."
 }
