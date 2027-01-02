@@ -435,7 +435,9 @@ public class ShaderPackOptionList extends IrisContainerObjectSelectionList<Shade
 						if (Files.exists(sourceTxtPath)) {
 							try (InputStream in = Files.newInputStream(sourceTxtPath)) {
 								toSave.load(in);
-							} catch (IOException ignored) {
+							} catch (IOException e) {
+								Iris.logger.error("Error reading shader settings from \"" + sourceTxtPath + "\"; not exporting partial settings to \"" + p + "\"", e);
+								return;
 							}
 						}
 
