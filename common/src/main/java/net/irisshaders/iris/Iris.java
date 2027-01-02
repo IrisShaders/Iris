@@ -468,7 +468,7 @@ public class Iris {
 				//     so we don't need to do the UTF-8 workaround here.
 				properties.load(is);
 			} catch (IOException e) {
-				// TODO: Better error handling
+				logger.error("Failed to read shader pack options from " + path + "; saved option changes will not be applied.", e);
 				return Optional.empty();
 			}
 		}
@@ -491,7 +491,7 @@ public class Iris {
 				properties.store(out, null);
 			}
 		} catch (IOException e) {
-			// TODO: Better error handling
+			logger.error("Failed to save shader pack options to " + path + "; option changes will not be persisted.", e);
 		}
 	}
 
